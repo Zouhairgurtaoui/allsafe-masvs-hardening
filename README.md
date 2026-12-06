@@ -1,7 +1,6 @@
 # Allsafe – MASVS v2 hardening (S5 Sécurité mobile)
 
 Audit, fix and re-test of the Allsafe Android app (upstream: https://github.com/t0thkr1s/allsafe).
-Lab use only (emulator). Upstream license kept in `LICENSE` – verify before any redistribution.
 
 ## Branches
 - `baseline`: untouched upstream code (tag `v0-baseline`), never modified
