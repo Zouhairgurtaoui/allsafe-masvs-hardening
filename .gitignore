@@ -8,3 +8,15 @@
 .externalNativeBuild
 .cxx
 local.properties
+# project additions
+*.apk
+build/
+.gradle/
+local.properties
+.idea/
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.synctex.gz
+env-raw.txt
