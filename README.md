@@ -15,11 +15,12 @@ Audit, fix and re-test of the Allsafe Android app (upstream: https://github.com/
 5. Pull Request, reviewed by another member, then merge into `main`
 
 ## Status
-| ID  | Finding             | Owner | MASVS v2 | Status |
-|-----|---------------------|-------|----------|--------|
-| F01 | Insecure storage    |       | STORAGE  | todo   |
-| F02 | Weak crypto         |       | CRYPTO   | todo   |
-| F03 | Vulnerable WebView  |       | PLATFORM | todo   |
-| F04 | Exposed component   |       | PLATFORM | todo   |
-| F05 | SQL injection       |       | CODE     | todo   |
-| F06 | Logging leak        |       | STORAGE  | todo   |
+| ID  | Finding                 | Owner            | MASVS v2 (to verify)   | Status |
+|-----|-------------------------|------------------|------------------------|--------|
+| F01 | Insecure storage        |                  | STORAGE                | todo   |
+| F02 | Weak crypto             |                  | CRYPTO                 | todo   |
+| F03 | Vulnerable WebView      |                  | PLATFORM               | todo   |
+| F04 | Exposed component       |                  | PLATFORM               | todo   |
+| F05 | SQL injection           |                  | CODE                   | todo   |
+| F06 | Logging leak            | Zouhair (M4)     | STORAGE                | todo   |
+| F07 | Hardcoded credentials   | Zouhair (M4)     | STORAGE / CRYPTO       | todo   |
