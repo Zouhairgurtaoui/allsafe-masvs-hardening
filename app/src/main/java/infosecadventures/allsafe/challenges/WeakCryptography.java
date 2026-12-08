@@ -1,93 +1,287 @@
+
 package infosecadventures.allsafe.challenges;
 
 import android.os.Bundle;
+import android.util.Base64;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+
 import androidx.fragment.app.Fragment;
 
-import java.math.BigInteger;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.security.InvalidKeyException;
+import java.security.KeyStore;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.Random;
+import java.security.SecureRandom;
 
-import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
-import javax.crypto.IllegalBlockSizeException;
-import javax.crypto.NoSuchPaddingException;
-import javax.crypto.spec.SecretKeySpec;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 import infosecadventures.allsafe.R;
 import infosecadventures.allsafe.utils.SnackUtil;
 
 public class WeakCryptography extends Fragment {
 
-    public static final String KEY = "1nf053c4dv3n7ur3";
+    private static final String TAG = "ALLSAFE";
+    private static final String KEY_ALIAS = "AllsafeAESKey";
+
+    private static final int IV_SIZE = 12;
+    private static final int GCM_TAG_SIZE = 128;
+
+    // ==========================================
+    // 1. SECURE KEY MANAGEMENT - ANDROID KEYSTORE
+    // ==========================================
+
+    private static SecretKey getSecretKey() throws Exception {
+
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+
+        if (keyStore.containsAlias(KEY_ALIAS)) {
+            KeyStore.SecretKeyEntry entry =
+                    (KeyStore.SecretKeyEntry)
+                            keyStore.getEntry(KEY_ALIAS, null);
+
+            return entry.getSecretKey();
+        }
+
+        KeyGenerator keyGenerator = KeyGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES,
+                "AndroidKeyStore"
+        );
+
+        KeyGenParameterSpec keySpec =
+                new KeyGenParameterSpec.Builder(
+                        KEY_ALIAS,
+                        KeyProperties.PURPOSE_ENCRYPT |
+                                KeyProperties.PURPOSE_DECRYPT
+                )
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(
+                                KeyProperties.ENCRYPTION_PADDING_NONE
+                        )
+                        .setKeySize(256)
+                        .build();
+
+        keyGenerator.init(keySpec);
+
+        return keyGenerator.generateKey();
+    }
+
+    // ==========================================
+    // 2. AES-GCM ENCRYPTION
+    // ==========================================
 
     public static String encrypt(String value) {
+
         try {
-            SecretKeySpec secretKeySpec = new SecretKeySpec(KEY.getBytes(StandardCharsets.UTF_8), "AES");
-            Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5PADDING");
-            cipher.init(Cipher.ENCRYPT_MODE, secretKeySpec);
-            byte[] encrypted = cipher.doFinal(value.getBytes());
-            return new String(encrypted);
-        } catch (
-                NoSuchPaddingException |
-                        NoSuchAlgorithmException |
-                        InvalidKeyException |
-                        BadPaddingException |
-                        IllegalBlockSizeException e) {
-            e.printStackTrace();
+            SecretKey secretKey = getSecretKey();
+
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+
+            cipher.init(Cipher.ENCRYPT_MODE, secretKey);
+
+            byte[] iv = cipher.getIV();
+
+            byte[] encryptedData = cipher.doFinal(
+                    value.getBytes(StandardCharsets.UTF_8)
+            );
+
+            // Store IV followed by encrypted data
+            ByteBuffer buffer = ByteBuffer.allocate(
+                    iv.length + encryptedData.length
+            );
+
+            buffer.put(iv);
+            buffer.put(encryptedData);
+
+            // Encode the result using Base64
+            return Base64.encodeToString(
+                    buffer.array(),
+                    Base64.NO_WRAP
+            );
+
+        } catch (Exception e) {
+            Log.e(TAG, "Encryption error", e);
+            return null;
         }
-        return null;
     }
 
-    public static String md5Hash(String text) {
-        StringBuilder stringBuilder = new StringBuilder();
+    // ==========================================
+    // 3. AES-GCM DECRYPTION
+    // ==========================================
+
+    public static String decrypt(String encryptedValue) {
+
         try {
-            MessageDigest digest = MessageDigest.getInstance("MD5");
-            digest.update(text.getBytes());
-            byte[] messageDigest = digest.digest();
-            stringBuilder.append(String.format("%032X", new BigInteger(1, messageDigest)));
+            byte[] decodedData = Base64.decode(
+                    encryptedValue,
+                    Base64.NO_WRAP
+            );
+
+            ByteBuffer buffer = ByteBuffer.wrap(decodedData);
+
+            byte[] iv = new byte[IV_SIZE];
+            buffer.get(iv);
+
+            byte[] encryptedData = new byte[buffer.remaining()];
+            buffer.get(encryptedData);
+
+            SecretKey secretKey = getSecretKey();
+
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+
+            GCMParameterSpec spec = new GCMParameterSpec(
+                    GCM_TAG_SIZE,
+                    iv
+            );
+
+            cipher.init(Cipher.DECRYPT_MODE, secretKey, spec);
+
+            byte[] decryptedData = cipher.doFinal(encryptedData);
+
+            return new String(
+                    decryptedData,
+                    StandardCharsets.UTF_8
+            );
+
         } catch (Exception e) {
-            Log.d("ALLSAFE", e.getLocalizedMessage());
+            Log.e(TAG, "Decryption error", e);
+            return null;
         }
-        return stringBuilder.toString();
     }
+
+    // ==========================================
+    // 4. SHA-256 HASHING
+    // ==========================================
+
+    public static String sha256Hash(String text) {
+
+        try {
+            MessageDigest digest =
+                    MessageDigest.getInstance("SHA-256");
+
+            byte[] hash = digest.digest(
+                    text.getBytes(StandardCharsets.UTF_8)
+            );
+
+            StringBuilder result = new StringBuilder();
+
+            for (byte b : hash) {
+                result.append(
+                        String.format("%02X", b & 0xFF)
+                );
+            }
+
+            return result.toString();
+
+        } catch (Exception e) {
+            Log.e(TAG, "SHA-256 hashing error", e);
+            return "";
+        }
+    }
+
+    // ==========================================
+    // 5. SECURE RANDOM NUMBER GENERATION
+    // ==========================================
 
     public static String randomNumber() {
-        Random rnd = new Random();
-        int n = rnd.nextInt(100000) + 1;
-        return Integer.toString(n);
+
+        SecureRandom secureRandom = new SecureRandom();
+
+        int number = secureRandom.nextInt(100000) + 1;
+
+        return Integer.toString(number);
     }
 
+    // ==========================================
+    // 6. USER INTERFACE
+    // ==========================================
+
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_weak_cryptography, container, false);
+    public View onCreateView(
+            LayoutInflater inflater,
+            ViewGroup container,
+            Bundle savedInstanceState
+    ) {
+
+        View view = inflater.inflate(
+                R.layout.fragment_weak_cryptography,
+                container,
+                false
+        );
+
         final EditText secret = view.findViewById(R.id.secret);
+        
+
+        // Encryption
         view.findViewById(R.id.encrypt).setOnClickListener(v -> {
-            String plain_text = secret.getText().toString();
-            if (!plain_text.isEmpty()) {
-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "Result: " + encrypt(plain_text));
+
+            String plainText = secret.getText().toString();
+
+            if (!plainText.isEmpty()) {
+
+                String result = encrypt(plainText);
+
+                if (result != null) {
+                    SnackUtil.INSTANCE.simpleMessage(
+                            requireActivity(),
+                            "Encrypted: " + result
+                    );
+                } else {
+                    SnackUtil.INSTANCE.simpleMessage(
+                            requireActivity(),
+                            "Encryption failed!"
+                    );
+                }
+
             } else {
-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "First, you have to enter your secrets!");
-            }
-        });
-        view.findViewById(R.id.hash).setOnClickListener(v -> {
-            String plain_text = secret.getText().toString();
-            if (!plain_text.isEmpty()) {
-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "MD5 Hash: " + md5Hash(plain_text));
-            } else {
-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "First, you have to enter your secrets!");
+                SnackUtil.INSTANCE.simpleMessage(
+                        requireActivity(),
+                        "First, you have to enter your secrets!"
+                );
             }
         });
 
-        view.findViewById(R.id.random).setOnClickListener(v -> SnackUtil.INSTANCE.simpleMessage(requireActivity(), "Random: " + randomNumber()));
+        // SHA-256 Hashing
+        view.findViewById(R.id.hash).setOnClickListener(v -> {
+
+            String plainText = secret.getText().toString();
+
+            if (!plainText.isEmpty()) {
+
+                String result = sha256Hash(plainText);
+
+                SnackUtil.INSTANCE.simpleMessage(
+                        requireActivity(),
+                        "SHA-256 Hash: " + result
+                );
+
+            } else {
+                SnackUtil.INSTANCE.simpleMessage(
+                        requireActivity(),
+                        "First, you have to enter your secrets!"
+                );
+            }
+        });
+
+        // Secure Random
+        view.findViewById(R.id.random).setOnClickListener(v ->
+
+                SnackUtil.INSTANCE.simpleMessage(
+                        requireActivity(),
+                        "Random: " + randomNumber()
+                )
+        );
+
         return view;
     }
 }

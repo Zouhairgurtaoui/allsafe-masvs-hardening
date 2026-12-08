@@ -38,7 +38,7 @@ android {
         }
     }
     kotlin {
-        jvmToolchain(18)
+        jvmToolchain(21)
     }
     kotlinOptions {
         jvmTarget = "18"
