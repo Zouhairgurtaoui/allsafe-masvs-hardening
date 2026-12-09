@@ -1,0 +1,321 @@
+\documentclass{rapport_guide}
+
+% Les règles communes (police, marges, interligne, titres, en-têtes et
+% compteurs) sont centralisées dans rapport_guide.cls.
+\usepackage{csquotes}
+\usepackage{listings}
+
+\definecolor{navy}{RGB}{22,58,95}
+\definecolor{blueaccent}{RGB}{40,122,155}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=blueaccent,
+  citecolor=navy,
+  pdftitle={Audit et durcissement de l'application Allsafe},
+  pdfauthor={Équipe projet}
+}
+\setlist[itemize]{leftmargin=1.5em,itemsep=0.2em}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=0.2em}
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{blueaccent},
+  backgroundcolor=\color{gray!5},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  captionpos=b,
+  showstringspaces=false
+}
+\newcommand{\placeholder}[1]{\textcolor{gray}{\textit{[À compléter : #1]}}}
+\newcommand{\evidencebox}[1]{%
+  \begin{figure}[H]
+    \centering
+    \fcolorbox{blueaccent}{gray!5}{%
+      \parbox[c][4.2cm][c]{0.88\textwidth}{%
+        \centering\textbf{#1}\\[0.7em]
+        \textit{Insérer ici la capture, le schéma ou l'extrait de preuve.}
+      }%
+    }
+    \caption{#1}
+  \end{figure}
+}
+
+% Header/list refinements adapted from the supplied main.tex.
+\makeatletter
+\newcommand{\customheadertext}{\leftmark}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\nouppercase{\customheadertext}}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\small\itshape\nouppercase{\customheadertext}}%
+  \fancyfoot[R]{\thepage}%
+  \renewcommand{\headrulewidth}{0.6pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\renewcommand{\listedesabreviations}{%
+  \clearpage
+  \renewcommand{\customheadertext}{Liste des abréviations}%
+  \thispagestyle{fancy}%
+  \vspace*{0pt}%
+  {\raggedleft\normalfont\bfseries\fontsize{16}{19.2}\selectfont\MakeUppercase{LISTE DES ABRÉVIATIONS}\par}%
+  \vspace*{54pt}%
+  \addcontentsline{toc}{chapter}{Liste des abréviations}%
+}
+\renewcommand{\listedesfigures}{%
+  \clearpage
+  \renewcommand{\customheadertext}{Liste des figures}%
+  \thispagestyle{fancy}%
+  \vspace*{0pt}%
+  {\raggedleft\normalfont\bfseries\fontsize{16}{19.2}\selectfont\MakeUppercase{LISTE DES FIGURES}\par}%
+  \begingroup
+    \let\@mkboth\@gobbletwo
+    \renewcommand{\listfigurename}{}%
+    \listoffigures
+  \endgroup
+  \clearpage
+}
+\renewcommand{\listedestableaux}{%
+  \clearpage
+  \renewcommand{\customheadertext}{Liste des tableaux}%
+  \thispagestyle{fancy}%
+  \vspace*{0pt}%
+  {\raggedleft\normalfont\bfseries\fontsize{16}{19.2}\selectfont\MakeUppercase{LISTE DES TABLEAUX}\par}%
+  \begingroup
+    \let\@mkboth\@gobbletwo
+    \renewcommand{\listtablename}{}%
+    \listoftables
+  \endgroup
+  \clearpage
+}
+\let\oldmainmatter\mainmatter
+\renewcommand{\mainmatter}{%
+  \renewcommand{\customheadertext}{\leftmark}%
+  \oldmainmatter
+}
+\makeatother
+\begin{document}
+
+% Page de garde : remplacer les champs entre crochets et ajouter les logos.
+\begin{titlepage}
+  \thispagestyle{empty}
+  \noindent\textcolor{navy}{\rule{\textwidth}{3pt}}
+  \vspace{0.45cm}
+
+    \begin{center}
+    {\large\textbf{[Nom de l'établissement]}}\\
+    \textnormal{[Département / filière]}\\[0.35cm]
+    \textbf{Année universitaire : [20XX--20XX]} -- [Semestre / niveau]
+  \end{center}
+
+  \vspace{1.1cm}
+  \begin{center}
+    \fbox{\parbox[c][2.0cm][c]{0.30\textwidth}{\centering Logo de l'établissement}}
+    \hspace{1.0cm}
+    \fbox{\parbox[c][2.0cm][c]{0.30\textwidth}{\centering Logo du projet / cours}}
+
+    \vspace{1.3cm}
+    {\Large\textcolor{blueaccent}{\textsc{Projet de sécurité mobile}}}\\[0.5cm]
+    {\Huge\bfseries\color{navy} Audit et durcissement\\[0.2em] de l'application Android Allsafe}\\[0.55cm]
+    {\Large Alignement avec le référentiel OWASP MASVS v2}
+
+    \vspace{0.7cm}
+    \textcolor{navy}{\rule{0.88\textwidth}{1.4pt}}
+  \end{center}
+
+  \vspace{0.6cm}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{4.3cm} X}
+    Réalisé par : & [Noms des membres du groupe]\\
+    Contribution détaillée : & M04 -- Zouhair Guertaoui\\
+    Encadrant(e) : & [Nom et fonction]\\
+    Date de remise : & [Date]
+  \end{tabularx}
+
+  \vfill
+  \begin{center}
+    \textbf{\textcolor{navy}{Rapport de projet}}\\
+    \textnormal{[Ville] -- [Année]}
+  \end{center}
+  \noindent\textcolor{navy}{\rule{\textwidth}{3pt}}
+\end{titlepage}
+
+% Pages liminaires
+\frontmatter
+
+\dedicace{Dédicace}
+\addcontentsline{toc}{chapter}{Dédicace}
+\begin{center}
+  \vspace{2cm}
+  \placeholder{texte de dédicace, si requis}
+\end{center}
+
+\remerciements{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+\placeholder{remerciements aux encadrants, à l'équipe et aux personnes ayant contribué au projet}
+
+\specialsection{Résumé}
+\placeholder{résumé en français : contexte, objectif, méthode, principaux résultats et conclusion}
+
+\vspace{0.8cm}
+\textbf{Mots-clés :} Allsafe, Android, sécurité mobile, OWASP MASVS, durcissement.
+
+\specialsection{Abstract}
+\placeholder{English abstract: context, objective, method, key results and conclusion}
+
+\vspace{0.8cm}
+\textbf{Keywords:} Allsafe, Android, mobile security, OWASP MASVS, hardening.
+
+\tabledematieres
+\listedesfigures
+\listedestableaux
+
+\listedesabreviations
+\begin{abbrlist}
+  \abbrentry{APK}{Android Package Kit}
+  \abbrentry{Logcat}{Système de journalisation Android}
+  \abbrentry{MASVS}{Mobile Application Security Verification Standard}
+  \abbrentry{MASWE}{Mobile Application Security Weakness Enumeration}
+  \abbrentry{MASTG}{Mobile Application Security Testing Guide}
+  \abbrentry{OWASP}{Open Worldwide Application Security Project}
+\end{abbrlist}
+
+% Corps du rapport
+\mainmatter
+
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\placeholder{Présenter le contexte de la sécurité des applications mobiles, le choix d'Allsafe, la problématique, les objectifs et la structure du rapport.}
+
+\chapter{Cadre général du projet}
+
+\section{Contexte et problématique}
+\placeholder{Présenter le cadre pédagogique du projet et les enjeux de sécurité Android auxquels il répond.}
+
+\section{Objectifs}
+\begin{itemize}
+  \item \placeholder{objectif général de l'audit et du durcissement}
+  \item \placeholder{objectifs mesurables : reproduction, correction, re-test et traçabilité}
+\end{itemize}
+
+\section{Périmètre et limites}
+\placeholder{Décrire la version d'Allsafe étudiée, le périmètre du dépôt, les exclusions et les limites de l'évaluation.}
+
+\section{Démarche de travail}
+\placeholder{Décrire le cycle suivi dans le dépôt : état initial, reproduction et preuve, correction isolée, re-test identique, revue et intégration.}
+
+\section{Organisation du rapport}
+\placeholder{Résumer le contenu des chapitres.}
+
+\chapter{Application cible, référentiel et environnement}
+
+\section{Présentation de l'application Allsafe}
+\placeholder{Décrire l'application Android pédagogique, ses fonctions pertinentes pour le périmètre et les composants étudiés.}
+
+\section{Référentiel OWASP MASVS}
+\placeholder{Présenter les catégories MASVS v2 retenues et expliquer comment les exigences, faiblesses (MASWE) et tests (MASTG) sont associés aux constats. Vérifier les identifiants et intitulés officiels avant la remise.}
+
+\section{Modèle de menaces}
+\subsection{Actifs et données}
+\placeholder{Identifier les données et ressources protégées dans le périmètre.}
+
+\subsection{Profils d'attaquants et hypothèses}
+\placeholder{Décrire les capacités et prérequis retenus pour l'évaluation.}
+
+\section{Environnement et outils}
+\placeholder{Renseigner les versions Android, émulateur ou appareil, JDK, Gradle, Android Studio, JADX, adb et tout outil effectivement utilisé.}
+
+\begin{table}[H]
+  \centering
+  \caption{Environnement d'évaluation}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm} X}
+    \toprule
+    Composant & Version / configuration\\
+    \midrule
+    Système et appareil & \placeholder{à renseigner}\\
+    Android / API & \placeholder{à renseigner}\\
+    JDK et Gradle & \placeholder{à renseigner}\\
+    Outils d'analyse & \placeholder{à renseigner}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\chapter{Constats et contributions de sécurité}
+
+\section{Synthèse des constats du projet}
+Le tableau suivant sert d'index commun. Les résultats et références des constats F01 à F05 sont à compléter par leurs responsables. La contribution M04 (F06 et F07) est déjà structurée. Chaque responsable ajoute ensuite son fichier de section dans le même chapitre.
+
+\begin{table}[H]
+  \centering
+  \caption{Suivi des constats de sécurité}
+  \begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{1.0cm} X p{3.2cm} p{2.3cm}}
+    \toprule
+    ID & Constat & Catégorie MASVS pressentie & Statut\\
+    \midrule
+    F01 & Stockage non sécurisé & STORAGE & \placeholder{statut}\\
+    F02 & Cryptographie faible & CRYPTO & \placeholder{statut}\\
+    F03 & WebView vulnérable & PLATFORM / CODE & \placeholder{statut}\\
+    F04 & Composant Android exposé & PLATFORM & \placeholder{statut}\\
+    F05 & Injection SQL & CODE & \placeholder{statut}\\
+    F06 & Fuite de données sensibles dans Logcat & STORAGE & \placeholder{statut}\\
+    F07 & Identifiants codés en dur & STORAGE / CRYPTO & \placeholder{statut}\\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textit{Les catégories et identifiants de contrôle sont indicatifs tant que leur correspondance officielle n'a pas été vérifiée.}
+
+\input{sections/m04}
+
+\chapter{Bilan, discussion et conclusion}
+
+\section{Bilan des objectifs}
+\placeholder{Reprendre chaque objectif et indiquer les éléments de preuve qui permettent de conclure. Distinguer les constats reproduits, corrigés et re-testés.}
+
+\section{Analyse des résultats}
+\placeholder{Discuter la couverture MASVS, les résultats obtenus, les difficultés rencontrées et les limites de la démarche.}
+
+\section{Conclusion générale}
+\placeholder{Synthétiser le travail réalisé et répondre à la problématique.}
+
+\section{Perspectives}
+\begin{itemize}
+  \item \placeholder{amélioration ou contrôle complémentaire}
+  \item \placeholder{extension des tests ou de la couverture MASVS}
+\end{itemize}
+
+\chapter*{Références bibliographiques}
+\addcontentsline{toc}{chapter}{Références bibliographiques}
+\begin{thebibliography}{9}
+  \bibitem{masvs}
+  OWASP, \emph{Mobile Application Security Verification Standard (MASVS)}.
+  \placeholder{version, URL et date de consultation}
+
+  \bibitem{mastg}
+  OWASP, \emph{Mobile Application Security Testing Guide (MASTG)}.
+  \placeholder{test(s) utilisé(s), URL et date de consultation}
+
+  \bibitem{androidlogging}
+  Android Developers, \emph{Documentation officielle relative aux journaux Android}.
+  \placeholder{URL et date de consultation}
+
+  \bibitem{project}
+  Allsafe, \emph{Dépôt et documentation du projet}.
+  \placeholder{commit audité, URL et date de consultation}
+\end{thebibliography}
+
+\appendix
+\chapter{Procédures et éléments de preuve}
+\section{Procédure de reproduction F06}
+\placeholder{Lister les commandes, réglages et étapes exactes, sans donnée réelle.}
+
+\section{Procédure de vérification F07}
+\placeholder{Lister les commandes et outils réellement utilisés ; expurger toute valeur sensible des sorties.}
+
+\chapter{Pièces complémentaires}
+\placeholder{Ajouter les captures, extraits de configuration, tableaux de tests ou éléments nécessaires à la reproductibilité.}
+
+\end{document}

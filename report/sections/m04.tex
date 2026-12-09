@@ -1,0 +1,78 @@
+\section{Contribution M04 -- Zouhair Guertaoui}
+\placeholder{Présenter brièvement la responsabilité M04 et délimiter les constats traités dans cette contribution.}
+
+\subsection{F06 -- Fuite de données sensibles dans Logcat}
+\label{subsec:f06}
+
+\subsubsection{Identification et classification}
+\begin{description}[style=nextline,leftmargin=4.2cm]
+  \item[Responsable] M04 -- Zouhair Guertaoui
+  \item[Composant source] \path{InsecureLogging.java}
+  \item[Méthode concernée] \texttt{onCreateView} et le traitement de validation du champ de saisie
+  \item[Référence MASVS] MASVS-STORAGE-2 (référence de travail, intitulé à confirmer)
+  \item[MASWE / MASTG] \placeholder{identifiants et intitulés officiels vérifiés}
+  \item[Statut à la remise] \placeholder{à renseigner}
+\end{description}
+
+\subsubsection{Description du constat et risque}
+\placeholder{Décrire la donnée exposée, la condition de déclenchement, le contenu écrit dans Logcat, les prérequis de lecture des journaux et l'impact. Ne pas inclure de donnée réelle ou personnelle.}
+
+\subsubsection{Reproduction et preuve avant correction}
+\placeholder{Indiquer l'appareil ou l'émulateur, la version de l'application, la donnée fictive utilisée et les étapes exactes pour reproduire le constat.}
+
+\evidencebox{F06 -- preuve de la saisie de test avant correction}
+\evidencebox{F06 -- observation Logcat avant correction}
+\evidencebox{F06 -- extrait de code source ou décompilé}
+
+\subsubsection{Correction apportée}
+\placeholder{Décrire le changement réalisé dans le code, son commit et sa Pull Request. Préciser si l'appel de journalisation est supprimé ou s'il ne journalise plus de donnée sensible.}
+
+\begin{lstlisting}[caption={F06 -- emplacement pour l'extrait de correction}]
+// Inserer ici un extrait minimal du code corrige.
+// Ne jamais journaliser la valeur du secret.
+\end{lstlisting}
+
+\subsubsection{Re-test et résultat}
+\placeholder{Rejouer les mêmes étapes et avec la même donnée fictive. Décrire le résultat observé dans l'interface et Logcat, puis conclure sur le critère de réussite.}
+
+\evidencebox{F06 -- preuve après correction : absence de la donnée dans Logcat}
+
+\subsubsection{Limites et risque résiduel}
+\placeholder{Documenter les autres points de journalisation examinés, les limites de l'environnement et le risque résiduel.}
+
+\subsection{F07 -- Identifiants codés en dur}
+\label{subsec:f07}
+
+\subsubsection{Identification et classification}
+\begin{description}[style=nextline,leftmargin=4.2cm]
+  \item[Responsable] M04 -- Zouhair Guertaoui
+  \item[Composant source] \path{HardcodedCredentials.kt}
+  \item[Emplacement] \placeholder{classe, constante et lignes concernées}
+  \item[Référence MASVS] STORAGE / CRYPTO (rattachement indicatif à vérifier)
+  \item[MASWE / MASTG] \placeholder{identifiants et intitulés officiels vérifiés}
+  \item[Statut à la remise] \placeholder{à renseigner}
+\end{description}
+
+\subsubsection{Description du constat et risque}
+\placeholder{Décrire où les identifiants sont intégrés, leur usage, les prérequis d'extraction et l'impact. Dans le rapport, masquer les valeurs des secrets et utiliser des marqueurs tels que \texttt{<SECRET>}.}
+
+\subsubsection{Reproduction et preuve avant correction}
+\placeholder{Expliquer comment le constat a été confirmé (analyse statique, décompilation ou autre méthode réellement utilisée) et référencer les preuves avant correction.}
+
+\evidencebox{F07 -- preuve de la présence d'identifiants dans le code}
+
+\subsubsection{Correction apportée}
+\placeholder{Décrire la stratégie retenue pour supprimer les secrets du client mobile, les éventuels changements côté service, ainsi que le commit et la Pull Request. Ne pas recopier les secrets dans le rapport.}
+
+\begin{lstlisting}[caption={F07 -- emplacement pour un extrait expurgé}]
+// Inserer ici un extrait expurge ou un pseudo-code.
+// Remplacer toute valeur sensible par <SECRET>.
+\end{lstlisting}
+
+\subsubsection{Re-test et résultat}
+\placeholder{Décrire la vérification après correction : inspection de l'APK ou du code, comportement fonctionnel, et confirmation qu'aucun identifiant sensible n'est embarqué.}
+
+\evidencebox{F07 -- preuve après correction}
+
+\subsubsection{Limites et risque résiduel}
+\placeholder{Préciser les limites de la solution, la gestion des secrets côté serveur et les vérifications complémentaires nécessaires.}
