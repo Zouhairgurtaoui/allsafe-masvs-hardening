@@ -20,3 +20,5 @@ report/*.out
 report/*.toc
 report/*.synctex.gz
 desktop.ini
+env-raw.txt
+

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/black"
@@ -13,7 +11,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Challenge Header Box -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -38,7 +35,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Insecure Service"
+                    android:text="Secure Android Service"
                     android:textColor="@color/white"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -48,25 +45,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Exploit exposed Android services"
+                    android:text="Internal service lifecycle demonstration"
                     android:textColor="@android:color/darker_gray"
                     android:textSize="14sp"
                     android:fontFamily="monospace" />
 
             </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:text="[HARD]"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:fontFamily="monospace"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp"
-                android:background="@drawable/difficulty_badge_hard"
-                android:textColor="@color/difficultyHard" />
 
         </LinearLayout>
 
@@ -78,15 +62,13 @@
             android:text="[CHALLENGE 20]"
             android:textColor="@color/secondaryColor"
             android:textSize="14sp"
-            android:textStyle="normal"
-            android:fontFamily="monospace"
-            android:letterSpacing="0.2" />
+            android:fontFamily="monospace" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="EXPLOIT SERVICE"
+            android:text="SECURE SERVICE"
             android:textColor="@color/white"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -100,7 +82,6 @@
             android:layout_marginHorizontal="40dp"
             android:background="@color/secondaryColor" />
 
-        <!-- Mission Briefing -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -118,18 +99,17 @@
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:fontFamily="monospace"
-                android:letterSpacing="0.1"
                 android:layout_marginBottom="16dp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="This challenge exposes a vulnerable Android service that can be exploited by other applications. The service is exported and lacks proper security controls. Use drozer or other tools to interact with the service and extract the flag."
+                android:text="This demonstration illustrates secure Android service management. The service is internal to the application, does not access the microphone, and can be started and stopped explicitly."
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:fontFamily="monospace"
                 android:lineSpacingExtra="4dp"
-                android:layout_marginBottom="16dp" />
+                android:layout_marginBottom="24dp" />
 
             <Button
                 android:id="@+id/start"
@@ -141,8 +121,21 @@
                 android:background="@color/secondaryColor"
                 android:fontFamily="monospace"
                 android:textSize="14sp"
-                android:textStyle="normal"
                 android:paddingHorizontal="24dp" />
+
+            <Button
+                android:id="@+id/stop"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:layout_marginTop="12dp"
+                android:text="[STOP SERVICE]"
+                android:textColor="@color/black"
+                android:background="@color/secondaryColor"
+                android:fontFamily="monospace"
+                android:textSize="14sp"
+                android:paddingHorizontal="24dp"
+                android:enabled="false" />
 
         </LinearLayout>
 

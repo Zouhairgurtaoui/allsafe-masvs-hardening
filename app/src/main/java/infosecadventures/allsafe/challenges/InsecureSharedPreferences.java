@@ -1,3 +1,4 @@
+
 package infosecadventures.allsafe.challenges;
 
 import android.content.Context;
@@ -19,28 +20,67 @@ public class InsecureSharedPreferences extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_insecure_shared_preferences, container, false);
+
+        View view = inflater.inflate(
+                R.layout.fragment_insecure_shared_preferences,
+                container,
+                false
+        );
 
         EditText username = view.findViewById(R.id.username);
         EditText password = view.findViewById(R.id.password);
         EditText passwordAgain = view.findViewById(R.id.passwordAgain);
         Button register = view.findViewById(R.id.register);
+
         register.setOnClickListener(v -> {
-            if (username.getText().toString().isEmpty() ||
-                    password.getText().toString().isEmpty() ||
-                    passwordAgain.getText().toString().isEmpty()) {
-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "Please, fill out the form!");
-            } else if (!password.getText().toString().equals(passwordAgain.getText().toString())) {
-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "Passwords don't match!");
+
+            String user = username.getText().toString();
+            String pass = password.getText().toString();
+            String passAgain = passwordAgain.getText().toString();
+
+            if (user.isEmpty() || pass.isEmpty() || passAgain.isEmpty()) {
+
+                SnackUtil.INSTANCE.simpleMessage(
+                        requireActivity(),
+                        "Please, fill out the form!"
+                );
+
+            } else if (!pass.equals(passAgain)) {
+
+                SnackUtil.INSTANCE.simpleMessage(
+                        requireActivity(),
+                        "Passwords don't match!"
+                );
+
             } else {
-                SharedPreferences sharedpreferences = requireActivity().getSharedPreferences("user", Context.MODE_PRIVATE);
-                SharedPreferences.Editor editor = sharedpreferences.edit();
-                editor.putString("username", username.getText().toString());
-                editor.putString("password", password.getText().toString());
+
+                SharedPreferences preferences =
+                        requireActivity().getSharedPreferences(
+                                "user",
+                                Context.MODE_PRIVATE
+                        );
+
+                SharedPreferences.Editor editor = preferences.edit();
+
+                // Store only the username.
+                editor.putString("username", user);
+
+                // Remove any previously stored plaintext password.
+                editor.remove("password");
+
                 editor.apply();
-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "Successful registration!");
+
+                // Clear sensitive values from the input fields.
+                password.setText("");
+                passwordAgain.setText("");
+
+                SnackUtil.INSTANCE.simpleMessage(
+                        requireActivity(),
+                        "Successful registration!"
+                );
             }
         });
+
         return view;
     }
 }
