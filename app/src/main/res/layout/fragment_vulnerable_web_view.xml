@@ -13,7 +13,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Challenge Header Box -->
+        <!-- Hardened WebView Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -38,7 +38,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Vulnerable WebView"
+                    android:text="Hardened WebView"
                     android:textColor="@color/white"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -48,7 +48,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Exploits through XSS vulnerabilities"
+                    android:text="Secure HTML rendering"
                     android:textColor="@android:color/darker_gray"
                     android:textSize="14sp"
                     android:fontFamily="monospace" />
@@ -86,7 +86,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="XSS-BASED WEBVIEW ATTACKS"
+            android:text="WEBVIEW SECURITY HARDENING"
             android:textColor="@color/white"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -100,7 +100,7 @@
             android:layout_marginHorizontal="40dp"
             android:background="@color/secondaryColor" />
 
-        <!-- Mission Briefing -->
+        <!-- Security Configuration -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -113,7 +113,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="MISSION BRIEFING"
+                android:text="SECURITY CONFIGURATION"
                 android:textColor="@color/secondaryColor"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -124,7 +124,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="This challenge is intended to be solved without decompiling the application. The first task is show an alert dialog. For the second task, you have to access a local file (e.g. /etc/hosts) stored on the device."
+                android:text="This WebView renders HTML content with JavaScript and local file access disabled. External navigation is restricted to an authorized HTTPS domain. Enter HTML content or an authorized HTTPS URL to test secure rendering."
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:fontFamily="monospace"
@@ -135,7 +135,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="PAYLOAD INPUT"
+                android:text="HTML / URL INPUT"
                 android:textColor="@color/secondaryColor"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -155,7 +155,7 @@
                     android:id="@+id/payload"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Enter your payload here..."
+                    android:hint="Enter HTML content or HTTPS URL..."
                     android:imeOptions="actionDone"
                     android:singleLine="true"
                     android:textColorHighlight="@color/secondaryLightColor"
@@ -171,7 +171,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_gravity="center"
-                android:text="[EXECUTE]"
+                android:text="[RENDER]"
                 android:textColor="@color/black"
                 android:background="@color/secondaryColor"
                 android:fontFamily="monospace"
