@@ -25,21 +25,30 @@ class SQLInjection : Fragment() {
         val password: TextInputEditText = view.findViewById(R.id.password)
 
         val login: Button = view.findViewById(R.id.login)
-        login.setOnClickListener {
 
-            val cursor: Cursor = db.rawQuery("select * from user where username = '" + username.text.toString() + "' and password = '" + md5(password.text.toString()) + "'", null)
-            val data = StringBuilder()
-            if (cursor.count > 0) {
-                cursor.moveToFirst()
-                do {
-                    val user = cursor.getString(1)
-                    val pass = cursor.getString(2)
-                    data.append("User: $user \nPass: $pass\n")
-                } while (cursor.moveToNext())
-            }
-            cursor.close()
-            Toast.makeText(context, data, Toast.LENGTH_LONG).show()
-        }
+login.setOnClickListener {
+
+    val enteredUsername = username.text.toString().trim()
+    val enteredPassword = md5(password.text.toString())
+
+    val cursor: Cursor = db.rawQuery(
+        "SELECT id FROM user WHERE username = ? AND password = ?",
+        arrayOf(enteredUsername, enteredPassword)
+    )
+
+    val isAuthenticated = cursor.use {
+        it.moveToFirst()
+    }
+
+    val message = if (isAuthenticated) {
+        "Authentification réussie"
+    } else {
+        "Identifiants incorrects"
+    }
+
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+}
+
         return view
     }
 
