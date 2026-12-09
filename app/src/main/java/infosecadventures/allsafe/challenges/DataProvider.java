@@ -1,3 +1,4 @@
+
 package infosecadventures.allsafe.challenges;
 
 import android.content.ContentProvider;
@@ -12,22 +13,36 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.regex.Pattern;
+
 public class DataProvider extends ContentProvider {
 
     private static final String AUTHORITY =
             "infosecadventures.allsafe.dataprovider";
 
     private static final String PATH_NOTE = "note";
-
     private static final int NOTES = 123;
-
     private static final String TABLE_NOTE = "note";
 
+    // Colonnes autorisées à la lecture.
     private static final String[] ALLOWED_COLUMNS = {
-            "id",
-            "user",
-            "note"
+            "id", "user", "note"
     };
+
+    // Colonnes autorisées à l'insertion et à la modification.
+    private static final String[] WRITABLE_COLUMNS = {
+            "user", "note"
+    };
+
+    // Une seule condition simple avec une valeur paramétrée.
+    private static final Pattern SAFE_SELECTION = Pattern.compile(
+            "(?i)^\\s*(id|user|note)\\s*(<=|>=|!=|<>|=|<|>|LIKE)\\s*\\?\\s*$"
+    );
+
+    // Un seul champ de tri, éventuellement suivi de ASC ou DESC.
+    private static final Pattern SAFE_SORT_ORDER = Pattern.compile(
+            "(?i)^(id|user|note)(\\s+(ASC|DESC))?$"
+    );
 
     private static final UriMatcher URI_MATCHER =
             new UriMatcher(UriMatcher.NO_MATCH);
@@ -54,23 +69,29 @@ public class DataProvider extends ContentProvider {
         }
     }
 
+    private boolean isAllowedColumn(
+            String column,
+            String[] allowedColumns) {
+
+        for (String allowed : allowedColumns) {
+            if (allowed.equals(column)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void validateColumns(ContentValues values) {
         if (values == null || values.size() == 0) {
-            throw new IllegalArgumentException("Empty values are not allowed");
+            throw new IllegalArgumentException(
+                    "Empty values are not allowed"
+            );
         }
 
         for (String column : values.keySet()) {
-            boolean allowed = false;
-
-            for (String allowedColumn : ALLOWED_COLUMNS) {
-                if (allowedColumn.equals(column)) {
-                    allowed = true;
-                    break;
-                }
-            }
-
-            if (!allowed) {
-                throw new IllegalArgumentException("Invalid column: " + column);
+            if (!isAllowedColumn(column, WRITABLE_COLUMNS)) {
+                throw new IllegalArgumentException("Invalid column");
             }
         }
     }
@@ -81,18 +102,57 @@ public class DataProvider extends ContentProvider {
         }
 
         for (String column : projection) {
-            boolean allowed = false;
+            if (!isAllowedColumn(column, ALLOWED_COLUMNS)) {
+                throw new IllegalArgumentException(
+                        "Invalid projection column"
+                );
+            }
+        }
+    }
 
-            for (String allowedColumn : ALLOWED_COLUMNS) {
-                if (allowedColumn.equals(column)) {
-                    allowed = true;
-                    break;
-                }
+    private void validateSelection(
+            String selection,
+            String[] selectionArgs,
+            boolean requireSelection) {
+
+        if (selection == null) {
+            if (requireSelection) {
+                throw new IllegalArgumentException(
+                        "A selection is required"
+                );
             }
 
-            if (!allowed) {
-                throw new IllegalArgumentException("Invalid projection column");
+            if (selectionArgs != null && selectionArgs.length != 0) {
+                throw new IllegalArgumentException(
+                        "Unexpected selection arguments"
+                );
             }
+
+            return;
+        }
+
+        if (!SAFE_SELECTION.matcher(selection).matches()) {
+            throw new IllegalArgumentException(
+                    "Unsupported selection"
+            );
+        }
+
+        if (selectionArgs == null || selectionArgs.length != 1) {
+            throw new IllegalArgumentException(
+                    "Exactly one selection argument is required"
+            );
+        }
+    }
+
+    private void validateSortOrder(String sortOrder) {
+        if (sortOrder == null) {
+            return;
+        }
+
+        if (!SAFE_SORT_ORDER.matcher(sortOrder.trim()).matches()) {
+            throw new IllegalArgumentException(
+                    "Unsupported sort order"
+            );
         }
     }
 
@@ -107,6 +167,8 @@ public class DataProvider extends ContentProvider {
 
         validateUri(uri);
         validateProjection(projection);
+        validateSelection(selection, selectionArgs, false);
+        validateSortOrder(sortOrder);
 
         SQLiteQueryBuilder queryBuilder = new SQLiteQueryBuilder();
         queryBuilder.setTables(TABLE_NOTE);
@@ -135,16 +197,21 @@ public class DataProvider extends ContentProvider {
     @Override
     public String getType(@NonNull Uri uri) {
         validateUri(uri);
+
         return "vnd.android.cursor.dir/vnd.infosecadventures.note";
     }
 
     @Nullable
     @Override
-    public Uri insert(@NonNull Uri uri, @Nullable ContentValues values) {
+    public Uri insert(
+            @NonNull Uri uri,
+            @Nullable ContentValues values) {
+
         validateUri(uri);
         validateColumns(values);
 
-        SQLiteDatabase database = noteDatabaseHelper.getWritableDatabase();
+        SQLiteDatabase database =
+                noteDatabaseHelper.getWritableDatabase();
 
         long id = database.insertOrThrow(
                 TABLE_NOTE,
@@ -168,6 +235,7 @@ public class DataProvider extends ContentProvider {
             @Nullable String[] selectionArgs) {
 
         validateUri(uri);
+        validateSelection(selection, selectionArgs, true);
 
         int rowsDeleted = noteDatabaseHelper.getWritableDatabase().delete(
                 TABLE_NOTE,
@@ -191,6 +259,7 @@ public class DataProvider extends ContentProvider {
 
         validateUri(uri);
         validateColumns(values);
+        validateSelection(selection, selectionArgs, true);
 
         int rowsUpdated = noteDatabaseHelper.getWritableDatabase().update(
                 TABLE_NOTE,
