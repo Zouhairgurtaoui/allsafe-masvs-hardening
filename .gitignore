@@ -21,4 +21,11 @@ report/*.toc
 report/*.synctex.gz
 desktop.ini
 env-raw.txt
+main.out
+main.lot
+main.log
+main.aux
+main.toc
+main.lof
+main.pdf
 

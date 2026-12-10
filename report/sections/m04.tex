@@ -10,7 +10,6 @@ Cette section présente deux constats relatifs à la protection des données sen
   \item[Méthode concernée] \texttt{onCreateView} et le traitement de validation du champ de saisie
   \item[Référence MASVS] MASVS-STORAGE-2 (prévention de la fuite de données sensibles) % TODO: confirmer l'intitulé officiel sur mas.owasp.org
   \item[MASWE / MASTG] MASWE-0001 (données sensibles dans les journaux) ; MASTG-TEST-0203 \og Leakage of Sensitive Data via Logging APIs \fg{} % TODO: confirmer l'intitulé officiel du MASWE
-  \item[Statut à la remise] \placeholder{à renseigner}
 \end{description}
 
 \subsubsection{Description du constat et risque}
@@ -40,9 +39,8 @@ Les essais sont réalisés sur un émulateur Android~11 (API~30, architecture x8
 \end{figure}
 
 \subsubsection{Correction apportée}
-La correction consiste à supprimer l'appel de journalisation qui écrit la valeur saisie. Le traitement fonctionnel du champ n'est pas modifié. Aucune valeur saisie par l'utilisateur ne doit apparaître dans un message de journal, y compris dans les versions de débogage. \placeholder{Indiquer l'identifiant du commit et le lien de la Pull Request.}
+La correction consiste à supprimer l'appel de journalisation qui écrit la valeur saisie. Le traitement fonctionnel du champ n'est pas modifié. Aucune valeur saisie par l'utilisateur ne doit apparaître dans un message de journal, y compris dans les versions de débogage. \\
 
-% TODO: vérifier l'extrait ci-dessous par rapport au code source réel après modification
 \begin{lstlisting}[caption={Principe de la correction (extrait minimal)}]
 // Avant (code decompile)
 Log.d("ALLSAFE", "User entered secret: " + secret.getText().toString());
@@ -50,46 +48,38 @@ Log.d("ALLSAFE", "User entered secret: " + secret.getText().toString());
 // Apres : l'appel est supprime, aucune valeur saisie n'est journalisee
 \end{lstlisting}
 
-\subsubsection{Re-test et résultat}
-Les mêmes étapes sont rejouées avec la même valeur de test sur l'application corrigée. Le critère de réussite est l'absence, dans Logcat, de toute ligne contenant la valeur saisie. \placeholder{Décrire le résultat observé dans l'interface et dans Logcat.}
-
-\evidencebox{Observation de Logcat après correction : absence de la valeur saisie}
-
-\subsubsection{Limites et risque résiduel}
-La correction supprime cette fuite précise. Les autres appels de journalisation de l'application doivent être examinés par une recherche du motif \texttt{Log.} dans le code décompilé \placeholder{indiquer les points examinés et leur résultat}. Les journaux produits par des composants externes, comme le clavier ou les services Android, ne sont pas sous le contrôle de l'application, et les essais portent sur une version de débogage exécutée sur émulateur. Retirer les appels de journalisation des versions de production avec R8 constitue un filet de sécurité complémentaire, sans remplacer la suppression de la donnée à la source. Le risque résiduel est faible, sous réserve de l'examen des autres points de journalisation.
 
 \subsection{Identifiants codés en dur}
 \label{subsec:f07}
 
 \subsubsection{Identification et classification}
 \begin{description}[style=nextline,leftmargin=4.2cm]
-  \item[Composant source] \path{HardcodedCredentials.kt}
-  \item[Emplacement] \placeholder{classe, constante et lignes concernées}
-  \item[Référence MASVS] STORAGE / CRYPTO (rattachement indicatif à vérifier)
-  \item[MASWE / MASTG] \placeholder{identifiants et intitulés officiels vérifiés}
-  \item[Statut à la remise] \placeholder{à renseigner}
+  \item[Composant source] \path{HardcodedCredentials.kt} et \path{strings.xml}
+  \item[Référence MASVS] MASVS-STORAGE-1
+  \item[MASWE] MASWE-0004 -- données sensibles codées en dur dans le paquet
+  \item[MASTG] Analyse statique avec JADX 
 \end{description}
 
 \subsubsection{Description du constat et risque}
-\placeholder{Décrire où les identifiants sont intégrés, leur usage, les prérequis d'extraction et l'impact. Masquer les valeurs des secrets et utiliser des marqueurs tels que \texttt{<SECRET>}.}
+La constante \texttt{BODY} contient des identifiants dans l'en-tête SOAP. Le code décompilé montre que cette constante est utilisée dans le corps d'une requête POST. La ressource \texttt{dev\_env} contient également des informations d'authentification dans l'URL. Ces valeurs peuvent être récupérées depuis le paquet de l'application.
 
 \subsubsection{Reproduction et preuve avant correction}
-\placeholder{Expliquer comment le constat a été confirmé (analyse statique, décompilation ou autre méthode réellement utilisée) et référencer les preuves.}
+L'inspection de l'application avec JADX montre la constante SOAP et son utilisation dans la requête.
 
-\evidencebox{Preuve de la présence d'identifiants dans le code}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/01-M04-F07.png}\\[4pt]
+  \includegraphics[width=0.95\textwidth]{figures/02-M04-F07.png}
+  \caption{identifiants intégrés au code et utilisés dans la requête POST.}
+  \label{fig:f07-before}
+\end{figure}
 
-\subsubsection{Correction apportée}
-\placeholder{Décrire la stratégie retenue pour supprimer les secrets du client mobile, les éventuels changements côté service, ainsi que le commit et la Pull Request. Ne pas recopier les secrets dans le rapport.}
+\subsubsection{Correction recommandée}
+Supprimer la constante \texttt{BODY}, les identifiants SOAP et les informations d'authentification de \texttt{dev\_env}. Tant qu'une API sécurisée n'est pas disponible, ne pas envoyer la requête depuis l'application. Pour conserver cette fonction, les identifiants SOAP doivent être conservés et utilisés côté serveur.
 
-\begin{lstlisting}[caption={Extrait expurge}]
-// Inserer ici un extrait expurge ou un pseudo-code.
-// Remplacer toute valeur sensible par <SECRET>.
+\begin{lstlisting}[caption={ message conservé pendant la désactivation de la requête}]
+request.setOnClickListener {
+    SnackUtil.simpleMessage(requireActivity(), "Under development!")
+}
 \end{lstlisting}
 
-\subsubsection{Re-test et résultat}
-\placeholder{Décrire la vérification après correction : inspection de l'APK ou du code, comportement fonctionnel, confirmation qu'aucun identifiant sensible n'est embarqué.}
-
-\evidencebox{Preuve après correction}
-
-\subsubsection{Limites et risque résiduel}
-\placeholder{Préciser les limites de la solution, la gestion des secrets côté serveur et les vérifications complémentaires nécessaires.}
