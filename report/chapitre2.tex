@@ -1,0 +1,522 @@
+% ============================================================
+% F03 / F04 -- Allsafe MASVS Hardening
+% Chapitre à inclure après le chapitre 1 : \input{chapitre2}
+% Compilation depuis la racine du projet.
+% ============================================================
+\providecommand{\code}[1]{\texttt{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep\relax}}
+
+\chapter{Durcissement et Sécurisation des Composants Android}
+\label{chap:durcissement}
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+La surface d'attaque d'une application Android comprend les points par lesquels une donnée ou une requête non maîtrisée peut atteindre son code. Ce chapitre présente les travaux de sécurisation menés sur l'application Allsafe par \textbf{MOUMNI SALMA} :
+\begin{itemize}
+  \item configuration initiale de la WebView et risques associés (F03) ;
+  \item durcissement du moteur de rendu, de la navigation et du transport ;
+  \item exposition des composants Android et des mécanismes IPC (F04) ;
+  \item réduction des privilèges et validation des entrées ;
+  \item tests dynamiques, limites résiduelles et synthèse comparative.
+\end{itemize}
+
+Ces deux axes sont complémentaires : F03 encadre le contenu affiché et les destinations contactées, tandis que F04 encadre les sollicitations acceptées et les privilèges détenus.
+
+% ------------------------------------------------------------
+\section{F03 -- Sécurisation du composant WebView}
+\label{sub:f03}
+
+\subsection{Contexte}
+
+Une WebView permet d'afficher des pages et des fragments HTML sans quitter l'application. Dans Allsafe, le composant étudié (\path{VulnerableWebView.java}, associé au layout \path{fragment_vulnerable_web_view.xml}) reçoit une saisie de l'utilisateur, interprétée comme du contenu HTML ou comme une URL. Cette saisie étant contrôlée de l'extérieur, la configuration du moteur de rendu détermine ce qu'un contenu hostile peut obtenir. La figure~\ref{fig:f03-interface} présente l'interface après durcissement, qui annonce la désactivation de JavaScript et de l'accès aux fichiers locaux ainsi que la restriction de la navigation.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.50\linewidth,height=0.40\textheight,keepaspectratio]{report/figures/01-F03-hardened-webview.png}
+  \caption{Interface de la WebView après durcissement, avant toute saisie.}
+  \label{fig:f03-interface}
+\end{figure}
+
+Cette interface constitue le point de départ des tests F03. L'unique champ de saisie accepte du contenu HTML ou une URL, puis le bouton \emph{Render} en demande l'affichage : c'est donc par ce champ qu'une donnée non fiable peut atteindre la WebView.
+
+
+\subsection{Analyse statique de la configuration initiale}
+
+L'examen du code, du layout et de \path{network_security_config.xml} a relevé les configurations récapitulées dans le tableau~\ref{tab:f03-analyse}. Aucun appel à \code{addJavascriptInterface()} n'a été identifié dans le code examiné ; aucun pont JavaScript vers du code natif n'est donc retenu comme faiblesse.
+
+\begin{longtable}{L{0.36}L{0.64}}
+\caption{F03 : faiblesses initiales et risques associés.}\label{tab:f03-analyse}\\
+\toprule
+\textbf{Configuration initiale} & \textbf{Risque associé}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Configuration initiale} & \textbf{Risque associé}\\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\code{setJavaScriptEnabled(true)} & Exécution de scripts issus d'un contenu non fiable.\\
+\addlinespace
+\code{setAllowFileAccess(true)} & Exposition accrue des ressources locales à un contenu chargé dans la WebView.\\
+\addlinespace
+Chargement de la saisie utilisateur avec \code{loadData()} & Interprétation d'un balisage entièrement contrôlé par l'utilisateur.\\
+\addlinespace
+Validation limitée à \code{URLUtil.isValidUrl()} & Contrôle de la seule syntaxe : une URL bien formée peut désigner une destination hostile.\\
+\addlinespace
+\code{WebViewClient} sans filtrage personnalisé & Navigation possible vers des destinations non prévues, y compris à partir d'un lien.\\
+\addlinespace
+Trafic HTTP en clair autorisé pour le domaine configuré & Interception ou modification des échanges concernés.\\
+\end{longtable}
+
+La gravité de ces points tient surtout à leur combinaison. Un contenu non fiable, exécutant des scripts et disposant d'un accès aux ressources locales, bénéficie d'une surface d'exposition bien supérieure à celle d'un simple affichage statique. Il s'agit d'un risque déduit de l'analyse statique ; le rapport ne documente pas d'exploitation dynamique de la version initiale.
+
+\subsection{Référentiels OWASP}
+
+Le tableau~\ref{tab:f03-ref} situe ces faiblesses. Les références MASTG constituent un cadre méthodologique : leur mention ne signifie pas que leurs procédures ont été exécutées intégralement.
+
+\begin{longtable}{L{0.30}L{0.70}}
+\caption{F03 : référentiels OWASP retenus.}\label{tab:f03-ref}\\
+\toprule
+\textbf{Identifiant} & \textbf{Objet}\\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+MASVS-PLATFORM-2 & Utilisation sécurisée des WebViews.\\
+MASVS-NETWORK-1 & Protection des communications réseau.\\
+MASWE-0034 & Accès aux ressources locales par une WebView avec contenu non fiable.\\
+MASWE-0035 & Chargement de contenu non fiable dans une WebView.\\
+MASWE-0026 & Trafic réseau non chiffré.\\
+MASTG-TEST-0250 & Références à l'accès aux Content Providers dans les WebViews.\\
+MASTG-TEST-0252 & Références à l'accès aux fichiers locaux dans les WebViews.\\
+MASTG-TEST-0235 & Configurations autorisant le trafic en clair.\\
+\end{longtable}
+
+Ce tableau fait apparaître deux familles de risques : le comportement de la WebView, rattaché à MASVS-PLATFORM-2, et la protection des échanges réseau, rattachée à MASVS-NETWORK-1.
+
+
+\subsection{Mesures correctives et principes techniques}
+
+Les corrections suivent une logique de défense en profondeur : restreindre les capacités du moteur, puis les destinations, puis le transport.
+
+\subsubsection{Capacités du moteur}
+La première série de mesures restreint les possibilités offertes au contenu rendu :
+\begin{itemize}
+  \item désactivation de JavaScript, ce qui empêche l'exécution des scripts présents dans le contenu ;
+  \item désactivation des accès aux fichiers et au contenu (\emph{content}), ainsi que des accès depuis les URL \code{file://}, afin de fermer ces voies vers les ressources locales ;
+  \item désactivation du DOM Storage, qui supprime un mécanisme de stockage côté Web.
+\end{itemize}
+\subsubsection{Contrôle des destinations}
+Une autorisation explicite remplace la validation purement syntaxique :
+\begin{itemize}
+  \item seules les URL en HTTPS appartenant à \path{infosecadventures.io} ou à ses sous-domaines sont acceptées ;
+  \item les navigations sont filtrées, afin qu'une page autorisée ne conduise pas librement vers une destination tierce ;
+  \item le filtrage s'étend aux ressources secondaires.
+\end{itemize}
+\subsubsection{Transport, protections complémentaires et cycle de vie}
+Ces mesures complètent la défense en profondeur :
+\begin{itemize}
+  \item interdiction du contenu mixte, c'est-à-dire des ressources HTTP chargées depuis une page HTTPS ;
+  \item activation de Safe Browsing à partir d'Android~8 ;
+  \item interdiction du trafic en clair pour \path{infosecadventures.io} et ses sous-domaines (figure~\ref{fig:f03-network}) ;
+  \item arrêt puis destruction de la WebView à la fermeture du fragment.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{report/figures/06-F03-network-security-config.png}
+  \caption{Extrait de la configuration réseau corrigée : \texttt{cleartextTrafficPermitted="false"} pour le domaine autorisé et ses sous-domaines.}
+  \label{fig:f03-network}
+\end{figure}
+
+L'attribut \code{cleartextTrafficPermitted="false"} interdit les échanges HTTP non chiffrés avec le domaine déclaré, tandis que \code{includeSubdomains="true"} étend cette règle à ses sous-domaines. La capture établit la configuration écrite, sans constituer un test du trafic réseau.
+
+
+\subsection{Tests dynamiques et résultats}
+
+Les scénarios exécutés sur émulateur sont présentés dans le tableau~\ref{tab:f03-tests}.
+
+\begin{longtable}{L{0.50}L{0.22}L{0.28}}
+\caption{F03 : tests dynamiques documentés.}\label{tab:f03-tests}\\
+\toprule
+\textbf{Scénario} & \textbf{Résultat} & \textbf{Illustration}\\
+\midrule
+\endfirsthead
+\bottomrule
+\endlastfoot
+Affichage d'un contenu HTML statique & Réussi & Figure~\ref{fig:f03-html}\\
+Exécution de JavaScript & Bloquée & Pas de preuve visuelle distincte\\
+URL HTTPS vers un domaine non autorisé & Rejetée & Figure~\ref{fig:f03-url}\\
+URL HTTP saisie & Rejetée & Non illustré\\
+URL \code{file://} saisie & Rejetée & Non illustré\\
+Lien HTML vers un domaine externe & Bloqué & Pas de preuve visuelle distincte\\
+\end{longtable}
+
+Le tableau distingue le seul comportement attendu comme autorisé, le rendu statique, des cinq scénarios qui doivent être refusés. Les résultats sont conformes à ces attentes, mais tous ne disposent pas d'une capture dédiée.
+
+
+La figure~\ref{fig:f03-html} montre que le durcissement préserve le rendu statique : le titre et le paragraphe saisis sont affichés. La saisie n'étant que partiellement visible, cette capture ne permet pas, à elle seule, d'établir qu'un script a été soumis et bloqué. La figure~\ref{fig:f03-url} montre le refus de \path{https://example.com}, signalé par le message \emph{URL not allowed!} : l'emploi de HTTPS ne suffit donc pas, le domaine doit également être autorisé.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.33\textheight,keepaspectratio]{report/figures/02-F03-html-static.png}
+    \caption{Rendu d'un contenu HTML statique.}
+    \label{fig:f03-html}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.33\textheight,keepaspectratio]{report/figures/04-F03-external-url-blocked.png}
+    \caption{Rejet d'une URL HTTPS hors du domaine autorisé.}
+    \label{fig:f03-url}
+  \end{subfigure}
+  \caption{Comportement de la WebView durcie face à une saisie HTML et à une URL externe.}
+  \label{fig:f03-resultats}
+\end{figure}
+
+% Les fichiers 03-F03-javascript-disabled.png et
+% 05-F03-external-link-blocked.png sont actuellement identiques,
+% octet pour octet, aux fichiers 02 et 04. Après nouvelle capture,
+% les insérer ici et mettre à jour le tableau des tests F03.
+
+\subsection{Limites résiduelles et pistes d'amélioration}
+
+Les limites suivantes subsistent :
+\begin{itemize}
+  \item les tests ne couvrent pas toutes les formes de navigation, de redirection et de contenu HTML non fiable ;
+  \item l'absence de pont JavaScript n'est établie que sur le code examiné ;
+  \item Safe Browsing n'est activé qu'à partir d'Android~8, et certaines protections réseau peuvent varier selon la version ;
+  \item la règle réseau est limitée à un domaine ; la configuration par défaut applicable aux autres domaines reste à vérifier.
+\end{itemize}
+
+Plusieurs prolongements sont envisageables :
+\begin{itemize}
+  \item capturer distinctement le blocage d'un script et d'un lien externe ;
+  \item tester les redirections et les sous-domaines trompeurs ;
+  \item vérifier les versions Android ciblées et automatiser les tests du filtrage ;
+  \item harmoniser l'intitulé \emph{Vulnerable WebView}, encore visible dans la barre de titre.
+\end{itemize}
+
+\FloatBarrier
+% ------------------------------------------------------------
+\section{F04 -- Sécurisation des composants Android}
+\label{sub:f04}
+
+\subsection{Contexte}
+
+Les activités, services, \emph{broadcast receivers} et \emph{content providers} sont les points d'entrée d'une application Android. L'étude porte sur les éléments suivants :
+\begin{itemize}
+  \item le manifeste \path{AndroidManifest.xml} et la classe \path{ArbitraryCodeExecution.kt} ;
+  \item le fournisseur \path{DataProvider.java} et l'activité \path{DeepLinkTask.java} ;
+  \item les receivers \path{InsecureBroadcastReceiver.java} et \path{NoteReceiver.java} ;
+  \item les services \path{InsecureService.java} et \path{RecorderService.java} ;
+  \item le layout \path{fragment_insecure_service.xml}.
+\end{itemize}
+
+\subsection{Analyse statique initiale}
+
+L'audit a mis en évidence les faiblesses du tableau~\ref{tab:f04-analyse}, qui concernent à la fois les privilèges demandés, le code exécuté et les interfaces exposées.
+
+\begin{longtable}{L{0.38}L{0.62}}
+\caption{F04 : faiblesses initiales et risques associés.}\label{tab:f04-analyse}\\
+\toprule
+\textbf{Constat initial} & \textbf{Risque associé}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Constat initial} & \textbf{Risque associé}\\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Permissions non nécessaires (audio, stockage externe) & Privilèges excédant le besoin fonctionnel et amplifiant les conséquences d'une compromission.\\
+\addlinespace
+Sauvegarde de l'application autorisée & Inclusion possible de données applicatives dans une sauvegarde.\\
+\addlinespace
+Chargement dynamique de code externe & Exécution de code non maîtrisé dans le contexte de l'application.\\
+\addlinespace
+Content Provider insuffisamment contrôlé (exposition, URI, colonnes, paramètres) & Lecture de données ou opérations non prévues.\\
+\addlinespace
+Validation du Deep Link à renforcer (action et URI) & Acceptation de paramètres ou de destinations non autorisés.\\
+\addlinespace
+Broadcasts à restreindre & Interaction avec des actions ou des destinataires non attendus.\\
+\addlinespace
+Service de démonstration lié à des ressources sensibles & Capture audio ou accès aux ressources sans justification.\\
+\end{longtable}
+
+Les risques liés à l'IPC découlent d'une même propriété : un \emph{Intent} ou une requête provenant d'une autre application constitue une entrée non fiable. Un composant exporté sans nécessité élargit le nombre d'émetteurs possibles, et un composant légitimement exporté doit valider ce qu'il reçoit.
+
+\subsection{Référentiels OWASP}
+
+Le tableau~\ref{tab:f04-ref} associe les faiblesses des composants aux référentiels OWASP, depuis les permissions jusqu'à la validation des Deep Links.
+
+\begin{longtable}{L{0.30}L{0.70}}
+\caption{F04 : référentiels OWASP retenus.}\label{tab:f04-ref}\\
+\toprule
+\textbf{Identifiant} & \textbf{Objet}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Identifiant} & \textbf{Objet}\\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+MASVS-PLATFORM-1 & Utilisation sécurisée des mécanismes IPC.\\
+MASVS-AUTH-1 & Contrôle d'authentification et d'autorisation, appliqué ici aux composants.\\
+MASWE-0018 & Absence d'authentification ou d'autorisation sur les composants.\\
+MASWE-0029 & Deep Links non sécurisés.\\
+MASWE-0032 & Intents non sécurisés.\\
+MASTG-TEST-0254 & Permissions dangereuses.\\
+MASTG-TEST-0262 & Configurations de sauvegarde n'excluant pas les données sensibles.\\
+MASTG-TEST-0364 & Activités exportées et non protégées.\\
+MASTG-TEST-0365 & Services exportés et non protégés.\\
+MASTG-TEST-0366 & Receivers exportés et non protégés.\\
+MASTG-TEST-0394 & Validation des entrées des schémas d'URL personnalisés.\\
+\end{longtable}
+
+Comme pour F03, ces références MASTG cadrent l'analyse sans attester l'exécution intégrale des procédures.
+
+\subsection{Permissions, sauvegarde et chargement de code}
+
+Les permissions \code{RECORD\_AUDIO}, \code{READ\_EXTERNAL\_STORAGE} et \code{WRITE\_EXTERNAL\_STORAGE} ont été supprimées. La permission \code{QUERY\_ALL\_PACKAGES} l'a également été après le retrait du chargement dynamique de plugins, qui la rendait sans objet. Ce mécanisme a été supprimé de \path{ArbitraryCodeExecution.kt}, tandis que la configuration du thème a été conservée. Le nom de la classe demeure donc, sans que l'ancien chargement externe subsiste.
+
+L'attribut \code{android:allowBackup="false"} désactive la sauvegarde des données de l'application. La figure~\ref{fig:f04-permissions} montre cet attribut et les trois permissions déclarées dans l'extrait : \code{INTERNET}, \code{POST\_NOTIFICATIONS} et \code{ACCESS\_NETWORK\_STATE}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{report/figures/07-F04-manifest-permissions.png}
+  \caption{Manifeste corrigé : permissions déclarées et désactivation de la sauvegarde.}
+  \label{fig:f04-permissions}
+\end{figure}
+
+Dans cet extrait, les permissions d'enregistrement audio et de stockage externe ne figurent plus. La présence de \code{android:networkSecurityConfig} montre par ailleurs que la configuration réseau étudiée pour F03 est rattachée à l'application.
+
+
+\subsection{Exposition des composants}
+
+Les composants internes sont déclarés avec \code{android:exported="false"}. Deux exceptions sont conservées par nécessité fonctionnelle : \code{MainActivity}, qui permet le lancement de l'application, et \code{DeepLinkTask}, qui traite le lien prévu. L'extrait de la figure~\ref{fig:f04-components} illustre ces deux exceptions ainsi qu'une activité interne, \code{ProxyActivity}. Il ne montre ni les services, ni les receivers, ni le provider. Le manifeste fusionné a par ailleurs été vérifié.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth,height=0.38\textheight,keepaspectratio]{report/figures/08-F04-manifest-components.png}
+  \caption{Extrait du manifeste : activité interne non exportée, Deep Link restreint et activité de lancement.}
+  \label{fig:f04-components}
+\end{figure}
+
+La lecture de cet extrait montre qu'un export n'est pas en soi une faiblesse : il doit répondre à un besoin identifié. Celui de \code{DeepLinkTask} est encadré par un filtre précis, complété par la validation dans le code.
+
+
+\subsection{Validation du Deep Link}
+
+Le filtre d'intention est limité au schéma \code{allsafe}, à l'hôte \path{infosecadventures} et au chemin \path{/congrats}. Ce filtre restreint la résolution des liens, mais ne suffit pas à valider une entrée : un Intent explicite peut cibler une activité exportée sans correspondre à son filtre. La vérification effectuée dans \path{DeepLinkTask.java}, portant sur l'action et les éléments de l'URI, constitue donc le second niveau de contrôle. Les paramètres incorrects et les destinations non autorisées sont rejetés.
+
+La clé attendue par le challenge est intégrée aux ressources de l'application. Extractible de l'APK, elle \textbf{ne constitue pas un secret de production} et ne doit pas être assimilée à un mécanisme d'authentification robuste.
+
+\subsection{Sécurisation du Content Provider}
+
+Dans \path{DataProvider.java}, chaque requête est soumise à des contrôles successifs :
+\begin{itemize}
+  \item vérification de la correspondance de l'URI ;
+  \item restriction de la projection et des colonnes modifiables, ce qui protège l'identifiant ;
+  \item validation de \code{selection} par une expression régulière restrictive et vérification du nombre de paramètres ;
+  \item comparaison de \code{sortOrder} à une liste de colonnes et de directions admises ;
+  \item condition obligatoire pour la mise à jour et la suppression, ce qui empêche une opération globale par omission.
+\end{itemize}
+
+Ce durcissement a été complété par le commit \code{d9cb56f}. Il repose ici sur l'analyse du code : aucun jeu de tests automatisés ne couvre directement ces branches.
+
+\subsection{Broadcasts, service et cycle de vie}
+
+L'envoi de la notification utilise un Intent explicite vers \code{NoteReceiver}, au lieu d'une diffusion non ciblée. Le receiver vérifie en outre l'action et le contenu reçu, notamment la taille de la note. La logique initiale de synchronisation réseau, fondée sur une destination configurable et un mécanisme d'authentification intégré au code, a été retirée.
+
+Le service est désormais un service de démonstration sans capture audio ni écriture de fichiers. Son démarrage et son arrêt emploient des Intents explicites visant le composant interne. L'état des boutons est géré pendant ces opérations, et le service est également arrêté à la fermeture du fragment, selon le comportement implémenté.
+
+\subsection{Tests dynamiques et résultats}
+
+Le tableau~\ref{tab:f04-tests} rassemble les vérifications documentées. La vérification du manifeste fusionné, de nature statique, y figure à titre de contrôle de la construction.
+
+\begin{longtable}{L{0.50}L{0.24}L{0.26}}
+\caption{F04 : tests et vérifications documentés.}\label{tab:f04-tests}\\
+\toprule
+\textbf{Scénario} & \textbf{Résultat} & \textbf{Illustration}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Scénario} & \textbf{Résultat} & \textbf{Illustration}\\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Compilation avec \code{assembleDebug} & Réussie & Non illustré\\
+Installation et lancement & Réussis & Non illustré\\
+Résolution du Deep Link autorisé & Réussie & Figure~\ref{fig:f04-dl-ok} (partielle)\\
+Deep Link avec paramètre incorrect & Clé rejetée & Figure~\ref{fig:f04-dl-ko}\\
+Deep Link sans paramètre \code{key} & \emph{No key provided!} & Non illustré\\
+Deep Link avec hôte non autorisé & Non résolu & Non illustré\\
+Broadcast interne et notification & Réussis & Figure~\ref{fig:f04-broadcast}\\
+Démarrage du service & Réussi & Figure~\ref{fig:f04-start}\\
+Arrêt du service & Réussi & Figure~\ref{fig:f04-stop}\\
+Vérification des composants et attributs du manifeste fusionné & Réalisée & Figures~\ref{fig:f04-permissions} et~\ref{fig:f04-components} (source)\\
+\end{longtable}
+
+Ce tableau couvre à la fois les parcours nominaux, qui doivent rester fonctionnels, et deux cas de rejet du Deep Link ainsi qu'une absence de clé. Cette combinaison vérifie que le durcissement n'a pas interrompu les usages prévus.
+
+
+Pour le Deep Link, la figure~\ref{fig:f04-dl-ok} montre l'écran du challenge associé au scénario autorisé. Elle ne comporte pas de message de succès ; la réussite de la résolution est établie par le compte rendu de test. La figure~\ref{fig:f04-dl-ko} montre, quant à elle, le rejet explicite d'une clé incorrecte.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}[c]{0.44\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.34\textheight,keepaspectratio]{report/figures/09-F04-deeplink-authorized.png}
+    \caption{Écran associé au scénario autorisé.}
+    \label{fig:f04-dl-ok}
+  \end{subfigure}\hfill
+  \begin{subfigure}[c]{0.52\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{report/figures/10-F04-deeplink-invalid-key.png}
+    \caption{Rejet d'une clé incorrecte.}
+    \label{fig:f04-dl-ko}
+  \end{subfigure}
+  \caption{Vérification du traitement du Deep Link.}
+  \label{fig:f04-deeplink}
+\end{figure}
+
+La figure~\ref{fig:f04-broadcast} montre la notification confirmant la réception de la note \code{test}. Elle atteste le maintien du parcours nominal après restriction du broadcast, mais ne démontre pas le refus d'un émetteur tiers. Le texte de l'écran mentionne encore la \emph{re-delegation} de permissions : il s'agit de l'énoncé du challenge, à actualiser pour refléter l'état corrigé.
+
+
+
+Les figures~\ref{fig:f04-start} et~\ref{fig:f04-stop} illustrent le cycle de vie du service. Après le démarrage, seul le bouton d'arrêt apparaît actif ; après l'arrêt, la situation s'inverse. Les messages affichés confirment chacune des deux transitions.
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{subfigure}[t]{0.31\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{report/figures/11-F04-broadcast-notification.png}
+    \caption{Notification après saisie d'une note.}
+    \label{fig:f04-broadcast}
+  \end{subfigure}
+\hfill
+  \begin{subfigure}[t]{0.31\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{report/figures/12-F04-service-started.png}
+    \caption{Service démarré.}
+    \label{fig:f04-start}
+  \end{subfigure}
+\hfill
+  \begin{subfigure}[t]{0.31\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{report/figures/13-F04-service-stopped.png}
+    \caption{Service arrêté.}
+    \label{fig:f04-stop}
+  \end{subfigure}
+  \caption{Notification interne et cycle de vie du service de démonstration.}
+  \label{fig:f04-service}
+\end{figure}
+
+\subsection{Limites résiduelles et pistes d'amélioration}
+
+Les limites suivantes subsistent :
+\begin{itemize}
+  \item la validation de \code{selection} n'accepte qu'une condition à un paramètre ;
+  \item les branches de validation du provider ne sont pas directement couvertes par des tests automatisés ;
+  \item la clé du challenge reste extractible de l'APK ;
+  \item les composants des bibliothèques tierces présents dans le manifeste fusionné doivent être évalués séparément ;
+  \item les interactions entre applications n'ont pas toutes été testées ;
+  \item \code{allowBackup="false"} ne remplace pas un essai de sauvegarde et de restauration.
+\end{itemize}
+
+Les priorités proposées sont les suivantes :
+\begin{itemize}
+  \item écrire des tests unitaires et instrumentés pour le provider ;
+  \item tester les composants depuis une application tierce ;
+  \item revoir le manifeste fusionné et valider le comportement de sauvegarde.
+\end{itemize}
+
+\FloatBarrier
+% ------------------------------------------------------------
+\section{Synthèse des résultats F03 et F04}
+\label{sub:synthese}
+
+Le tableau~\ref{tab:tracabilite} relie chaque constat à son fichier, à sa correction et à l'élément qui l'illustre ou le vérifie.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Traçabilité des constats, corrections et éléments de preuve.}\label{tab:tracabilite}
+\begin{tabular}{L{0.22}L{0.31}L{0.23}L{0.24}}
+\toprule
+\textbf{Constat} & \textbf{Fichier concerné} & \textbf{Correction} & \textbf{Preuve}\\
+\midrule
+JavaScript activé & \path{VulnerableWebView.java} & Désactivation & Test rapporté, sans capture dédiée\\
+\addlinespace
+Accès aux fichiers actif & \path{VulnerableWebView.java} & Désactivation des accès aux fichiers et au contenu & URL \code{file://} rejetée (test rapporté)\\
+\addlinespace
+Navigation non filtrée & \path{VulnerableWebView.java} & HTTPS et domaine autorisé, filtrage des navigations & Figure~\ref{fig:f03-url} (URL saisie) ; lien externe : test rapporté\\
+\addlinespace
+Trafic HTTP en clair & \path{network_security_config.xml} & Interdiction pour le domaine configuré & Figure~\ref{fig:f03-network}\\
+\addlinespace
+Permissions superflues & \path{AndroidManifest.xml} & Suppression & Figure~\ref{fig:f04-permissions}\\
+\addlinespace
+Sauvegarde autorisée & \path{AndroidManifest.xml} & \code{allowBackup="false"} & Figure~\ref{fig:f04-permissions}\\
+\addlinespace
+Chargement de code externe & \path{ArbitraryCodeExecution.kt} & Suppression du mécanisme & Analyse du code\\
+\addlinespace
+Composants exposés & \path{AndroidManifest.xml} & Restriction de l'export, avec deux exceptions & Figure~\ref{fig:f04-components} (extrait), manifeste fusionné\\
+\addlinespace
+Deep Link insuffisamment contrôlé & \path{DeepLinkTask.java} & Validation de l'action et de l'URI & Figure~\ref{fig:f04-dl-ko} (mauvaise clé) ; hôte non autorisé : test rapporté\\
+\addlinespace
+Requêtes du provider & \path{DataProvider.java} & Validation des URI, colonnes et paramètres & Analyse du code\\
+\addlinespace
+Broadcast à restreindre & \path{NoteReceiver.java} & Intent explicite et validation du contenu & Figure~\ref{fig:f04-broadcast} (parcours nominal)\\
+\addlinespace
+Service et ressources sensibles & \path{InsecureService.java}, \path{RecorderService.java} & Service sans capture audio, Intents explicites & Figures~\ref{fig:f04-start} et~\ref{fig:f04-stop} (cycle de vie)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La colonne des preuves distingue les éléments illustrés par une figure, les tests rapportés sans capture et les corrections établies par l'analyse du code. Ces niveaux de preuve ne sont pas équivalents et orientent les vérifications restant à mener.
+
+
+Le tableau~\ref{tab:synthese} compare les deux travaux.
+
+\begin{table}[H]
+\centering
+\caption{Synthèse comparative des travaux F03 et F04.}\label{tab:synthese}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{L{0.20}L{0.38}L{0.42}}
+\toprule
+\textbf{Critère} & \textbf{F03 -- WebView} & \textbf{F04 -- Composants}\\
+\midrule
+Objectif & Maîtriser le contenu affiché et les destinations contactées. & Réduire les privilèges et encadrer les points d'entrée.\\
+\midrule
+Éléments concernés & WebView, layout, configuration réseau. & Manifeste, classe Application, provider, Deep Link, receivers, services, layout.\\
+\midrule
+Faiblesses initiales & JavaScript et accès aux fichiers actifs, navigation non filtrée, HTTP en clair. & Permissions superflues, sauvegarde active, code externe, contrôles IPC insuffisants.\\
+\midrule
+Corrections & Désactivation des capacités inutiles, liste de destinations HTTPS, filtrage, nettoyage. & Moindre privilège, restriction de l'export, validation des entrées, Intents explicites.\\
+\midrule
+Tests & Rendu, script, URL et liens. & Construction, Deep Link, broadcast, service, manifeste fusionné.\\
+\midrule
+Résultats observés & Rendu statique conservé ; scénarios interdits bloqués ou rejetés. & Parcours prévus fonctionnels ; mauvaise clé rejetée et hôte non autorisé non résolu.\\
+\midrule
+Limites & Redirections et contenus arbitraires non couverts exhaustivement. & Provider sans tests dédiés ; interactions tierces non toutes testées.\\
+\midrule
+Commits & \code{2516816} & \code{2516816}, \code{d9cb56f}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La comparaison met en évidence une démarche commune : supprimer ce qui n'est pas nécessaire, puis contrôler ce qui doit rester accessible.
+
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+Les deux travaux réduisent la surface d'attaque en agissant à des niveaux distincts. F03 retire à la WebView des capacités non nécessaires et soumet les navigations à une règle d'autorisation. F04 retire des privilèges et un chargement de code externe, limite les composants accessibles et valide les données franchissant les frontières IPC. Le principe commun est celui du moindre privilège, complété par la validation des entrées non fiables.
+
+Les corrections de sécurisation sont enregistrées dans les commits \code{2516816} et \code{d9cb56f}, sur la branche \path{integration/F03-F04} (Pull Request~\#3). Les résultats obtenus confirment les comportements testés sur émulateur ; ils ne constituent pas une preuve exhaustive de sécurité. Les limites identifiées définissent les prochaines vérifications à conduire.
