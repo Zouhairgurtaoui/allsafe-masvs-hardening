@@ -19,8 +19,8 @@ Audit, fix and re-test of the Allsafe Android app (upstream: https://github.com/
 |-----|------------------------|----------------|----------------------|-----------------------------------------|
 | F01 | Insecure storage       |                | STORAGE              | todo                                    |
 | F02 | Weak crypto            |                | CRYPTO               | todo                                    |
-| F03 | Vulnerable WebView     |                | PLATFORM             | todo                                    |
-| F04 | Exposed component      |                | PLATFORM             | todo                                    |
+| F03 | Vulnerable WebView     |  MOUMNI        | PLATFORM             | Fix implemented, retested               |
+| F04 | Exposed component      |  MOUMNI        | PLATFORM             | Fix implemented, retested               |
 | F05 | SQL injection          |                | CODE                 | todo                                    |
 | F06 | Logging leak           | Zouhair (M4)   | STORAGE-2            | confirmed, evidence before done, fix pending |
 | F07 | Hardcoded credentials  | Zouhair (M4)   | STORAGE / CRYPTO     | confirmed                                   |
