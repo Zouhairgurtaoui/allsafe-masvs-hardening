@@ -23,7 +23,7 @@ Audit, fix and re-test of the Allsafe Android app (upstream: https://github.com/
 | F04 | Exposed component      |                | PLATFORM             | todo                                    |
 | F05 | SQL injection          |                | CODE                 | todo                                    |
 | F06 | Logging leak           | Zouhair (M4)   | STORAGE-2            | confirmed, evidence before done, fix pending |
-| F07 | Hardcoded credentials  | Zouhair (M4)   | STORAGE / CRYPTO     | todo                                    |
+| F07 | Hardcoded credentials  | Zouhair (M4)   | STORAGE / CRYPTO     | confirmed                                   |
 
 
 ## Documentation index
