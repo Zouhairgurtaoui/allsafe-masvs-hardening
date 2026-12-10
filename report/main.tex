@@ -100,74 +100,53 @@
 \makeatother
 \begin{document}
 
-% Page de garde : remplacer les champs entre crochets et ajouter les logos.
+% Page de garde
 \begin{titlepage}
   \thispagestyle{empty}
-  \noindent\textcolor{navy}{\rule{\textwidth}{3pt}}
-  \vspace{0.45cm}
+  \centering
+  \includegraphics[width=0.97\textwidth]{figures/logo_ensiasd.png}\par
+  \vspace{0.55cm}
+  \noindent\textcolor{blue}{\rule{\textwidth}{12pt}}\par
 
-    \begin{center}
-    {\large\textbf{[Nom de l'établissement]}}\\
-    \textnormal{[Département / filière]}\\[0.35cm]
-    \textbf{Année universitaire : [20XX--20XX]} -- [Semestre / niveau]
-  \end{center}
+  \vspace{0.75cm}
+  {\bfseries\fontsize{14}{17}\selectfont RAPPORT DE PROJET DE SÉCURITÉ MOBILE\par}
+  \vspace{0.55cm}
+  {\bfseries Filière : Sécurité IT et Confiance Numérique\par}
 
-  \vspace{1.1cm}
-  \begin{center}
-    \fbox{\parbox[c][2.0cm][c]{0.30\textwidth}{\centering Logo de l'établissement}}
-    \hspace{1.0cm}
-    \fbox{\parbox[c][2.0cm][c]{0.30\textwidth}{\centering Logo du projet / cours}}
+  \vspace{1.25cm}
+  \textcolor{blue}{\rule{0.90\textwidth}{2pt}}\par
+  \vspace{0.35cm}
+  {\linespread{1.3}\selectfont\bfseries\fontsize{16}{19}\selectfont
+    \MakeUppercase{Audit et durcissement de l'application Android Allsafe}\par}
+  \vspace{0.15cm}
+  {\large Alignement avec le référentiel OWASP MASVS v2\par}
+  \vspace{0.35cm}
+  \textcolor{blue}{\rule{0.90\textwidth}{2pt}}\par
 
-    \vspace{1.3cm}
-    {\Large\textcolor{blueaccent}{\textsc{Projet de sécurité mobile}}}\\[0.5cm]
-    {\Huge\bfseries\color{navy} Audit et durcissement\\[0.2em] de l'application Android Allsafe}\\[0.55cm]
-    {\Large Alignement avec le référentiel OWASP MASVS v2}
-
-    \vspace{0.7cm}
-    \textcolor{navy}{\rule{0.88\textwidth}{1.4pt}}
-  \end{center}
-
-  \vspace{0.6cm}
-  \begin{tabularx}{\textwidth}{>{\bfseries}p{4.3cm} X}
-    Réalisé par : & [Noms des membres du groupe]\\
-    Contribution détaillée : & M04 -- Zouhair Guertaoui\\
-    Encadrant(e) : & [Nom et fonction]\\
-    Date de remise : & [Date]
+  \vspace{1.6cm}
+  \begin{tabularx}{\textwidth}{@{}X@{\hspace{1.2cm}}X@{}}
+    \textbf{\textcolor{blue}{Réalisé par :}}\par
+    Zouhair GUERTAOUI
+    &
+    \textbf{\textcolor{blue}{Encadré par :}}\par
+    Pr. Hasnae El Amrani
   \end{tabularx}
 
   \vfill
   \begin{center}
-    \textbf{\textcolor{navy}{Rapport de projet}}\\
-    \textnormal{[Ville] -- [Année]}
+    \textbf{\textcolor{blue}{Année universitaire :} 2026--2027}
   \end{center}
-  \noindent\textcolor{navy}{\rule{\textwidth}{3pt}}
+  \noindent\textcolor{blue}{\rule{\textwidth}{12pt}}
 \end{titlepage}
 
 % Pages liminaires
 \frontmatter
 
-\dedicace{Dédicace}
-\addcontentsline{toc}{chapter}{Dédicace}
-\begin{center}
-  \vspace{2cm}
-  \placeholder{texte de dédicace, si requis}
-\end{center}
-
-\remerciements{Remerciements}
-\addcontentsline{toc}{chapter}{Remerciements}
-\placeholder{remerciements aux encadrants, à l'équipe et aux personnes ayant contribué au projet}
-
 \specialsection{Résumé}
-\placeholder{résumé en français : contexte, objectif, méthode, principaux résultats et conclusion}
+Ce rapport présente une évaluation de sécurité de l'application Android Allsafe. Le code et certaines fonctions sont étudiés selon OWASP MASVS v2, puis testés dans un émulateur Android avec des données fictives. L'étude porte notamment sur les journaux et les identifiants présents dans l'application. Elle décrit les risques observés et les corrections proposées.
 
-\vspace{0.8cm}
-\textbf{Mots-clés :} Allsafe, Android, sécurité mobile, OWASP MASVS, durcissement.
-
-\specialsection{Abstract}
-\placeholder{English abstract: context, objective, method, key results and conclusion}
-
-\vspace{0.8cm}
-\textbf{Keywords:} Allsafe, Android, mobile security, OWASP MASVS, hardening.
+\vspace{0.5cm}
+\textbf{Mots-clés :} Android, sécurité mobile, Allsafe, OWASP MASVS.
 
 \tabledematieres
 \listedesfigures
@@ -188,85 +167,88 @@
 
 \chapter*{Introduction générale}
 \addcontentsline{toc}{chapter}{Introduction générale}
-\placeholder{Présenter le contexte de la sécurité des applications mobiles, le choix d'Allsafe, la problématique, les objectifs et la structure du rapport.}
+Les applications mobiles utilisent et stockent des données sensibles. Une erreur de programmation peut exposer ces données ou ouvrir un accès non prévu. Ce projet étudie ces risques dans Allsafe, une application Android pédagogique.
+
+La question étudiée est la suivante : comment repérer les faiblesses d'une application mobile et proposer des corrections adaptées ? Le rapport présente le cadre du projet, l'application et la méthode, puis les constats et le bilan.
 
 \chapter{Cadre général du projet}
 
 \section{Contexte et problématique}
-\placeholder{Présenter le cadre pédagogique du projet et les enjeux de sécurité Android auxquels il répond.}
+Allsafe regroupe des exemples de faiblesses de sécurité Android. Ce projet permet de les étudier dans un environnement contrôlé. Le travail consiste à repérer les faiblesses, à expliquer leurs effets possibles et à proposer des corrections vérifiables.
 
 \section{Objectifs}
 \begin{itemize}
-  \item \placeholder{objectif général de l'audit et du durcissement}
-  \item \placeholder{objectifs mesurables : reproduction, correction, re-test et traçabilité}
+  \item Examiner les fonctions ciblées et relever les risques de sécurité.
+  \item Reproduire les constats avec des données fictives et garder les preuves utiles.
+  \item Associer les constats au référentiel OWASP MASVS v2.
+  \item Proposer une correction et répéter le même test lorsqu'elle est appliquée.
 \end{itemize}
 
 \section{Périmètre et limites}
-\placeholder{Décrire la version d'Allsafe étudiée, le périmètre du dépôt, les exclusions et les limites de l'évaluation.}
+Le périmètre comprend les constats F01 à F07 retenus pour le projet. Les essais décrits ici utilisent un émulateur Android 11 (API 30, x86) et des valeurs fictives. Les résultats concernent cet environnement et ne couvrent pas tous les appareils ni les services externes.
 
 \section{Démarche de travail}
-\placeholder{Décrire le cycle suivi dans le dépôt : état initial, reproduction et preuve, correction isolée, re-test identique, revue et intégration.}
+Pour chaque constat, l'équipe examine le code ou le comportement de l'application, reproduit le problème et conserve une preuve. Elle associe ensuite le constat à MASVS, propose une correction et répète le même test pour vérifier le résultat.
 
 \section{Organisation du rapport}
-\placeholder{Résumer le contenu des chapitres.}
+Le chapitre 1 présente le projet. Le chapitre 2 décrit Allsafe, le référentiel et l'environnement de test. Le chapitre 3 regroupe les constats. Le chapitre 4 résume les résultats et les suites possibles.
 
 \chapter{Application cible, référentiel et environnement}
 
 \section{Présentation de l'application Allsafe}
-\placeholder{Décrire l'application Android pédagogique, ses fonctions pertinentes pour le périmètre et les composants étudiés.}
-
-\section{Référentiel OWASP MASVS}
-\placeholder{Présenter les catégories MASVS v2 retenues et expliquer comment les exigences, faiblesses (MASWE) et tests (MASTG) sont associés aux constats. Vérifier les identifiants et intitulés officiels avant la remise.}
-
-\section{Modèle de menaces}
-\subsection{Actifs et données}
-\placeholder{Identifier les données et ressources protégées dans le périmètre.}
-
-\subsection{Profils d'attaquants et hypothèses}
-\placeholder{Décrire les capacités et prérequis retenus pour l'évaluation.}
+Allsafe est une application Android pédagogique composée de défis sur les journaux, les identifiants, le stockage, la cryptographie, les pages Web et les composants Android. Ce rapport traite les constats F01 à F07.
 
 \section{Environnement et outils}
-\placeholder{Renseigner les versions Android, émulateur ou appareil, JDK, Gradle, Android Studio, JADX, adb et tout outil effectivement utilisé.}
+JADX sert à analyser le code. Logcat permet de consulter les journaux Android~\cite{androidlogging}.
 
 \begin{table}[H]
   \centering
   \caption{Environnement d'évaluation}
   \begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm} X}
     \toprule
-    Composant & Version / configuration\\
+    Composant & Configuration\\
     \midrule
-    Système et appareil & \placeholder{à renseigner}\\
-    Android / API & \placeholder{à renseigner}\\
-    JDK et Gradle & \placeholder{à renseigner}\\
-    Outils d'analyse & \placeholder{à renseigner}\\
+    Système hôte & Windows 11 Pro\\
+    Émulateur & Android 11 (API 30), x86\\
+    Compilation & JDK 18, Gradle 8.11.1, Android Gradle Plugin 8.9.0\\
+    Analyse & JADX et Logcat d'Android Studio\\
     \bottomrule
   \end{tabularx}
 \end{table}
+
+\section{Référentiel OWASP MASVS}
+OWASP MASVS v2 définit les exigences de sécurité mobile. Le MASTG décrit les tests et le MASWE classe les faiblesses. Ces références guident l'analyse des constats~\cite{masvs,mastg}.
+
+\section{Modèle de menaces}
+\subsection{Actifs et données}
+Les actifs sont les secrets saisis, les identifiants intégrés, les données locales, les clés et les composants Android exposés.
+
+\subsection{Profils d'attaquants et hypothèses}
+Les scénarios couvrent l'accès à l'appareil ou à ADB, ainsi que l'usage d'un composant exposé par une application malveillante. Les tests restent sur l'émulateur et n'utilisent pas de données personnelles.
 
 \chapter{Constats et contributions de sécurité}
 
 \section{Synthèse des constats du projet}
-Le tableau suivant sert d'index commun. Les résultats et références des constats F01 à F05 sont à compléter par leurs responsables. La contribution M04 (F06 et F07) est déjà structurée. Chaque responsable ajoute ensuite son fichier de section dans le même chapitre.
+Le tableau présente les constats étudiés et leur catégorie principale dans OWASP MASVS.
 
 \begin{table}[H]
   \centering
   \caption{Suivi des constats de sécurité}
-  \begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{1.0cm} X p{3.2cm} p{2.3cm}}
+  \begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{1.0cm} X p{3.2cm}}
     \toprule
-    ID & Constat & Catégorie MASVS pressentie & Statut\\
+    ID & Constat & Catégorie MASVS\\
     \midrule
-    F01 & Stockage non sécurisé & STORAGE & \placeholder{statut}\\
-    F02 & Cryptographie faible & CRYPTO & \placeholder{statut}\\
-    F03 & WebView vulnérable & PLATFORM / CODE & \placeholder{statut}\\
-    F04 & Composant Android exposé & PLATFORM & \placeholder{statut}\\
-    F05 & Injection SQL & CODE & \placeholder{statut}\\
-    F06 & Fuite de données sensibles dans Logcat & STORAGE & \placeholder{statut}\\
-    F07 & Identifiants codés en dur & STORAGE / CRYPTO & \placeholder{statut}\\
+    F01 & Stockage non sécurisé & STORAGE\\
+    F02 & Cryptographie faible & CRYPTO\\
+    F03 & WebView vulnérable & PLATFORM / CODE\\
+    F04 & Composant Android exposé & PLATFORM\\
+    F05 & Injection SQL & CODE\\
+    F06 & Fuite de données sensibles dans Logcat & STORAGE\\
+    F07 & Identifiants codés en dur & STORAGE / CRYPTO\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\textit{Les catégories et identifiants de contrôle sont indicatifs tant que leur correspondance officielle n'a pas été vérifiée.}
 
 \input{sections/m04}
 
@@ -287,24 +269,18 @@ Le tableau suivant sert d'index commun. Les résultats et références des const
   \item \placeholder{extension des tests ou de la couverture MASVS}
 \end{itemize}
 
-\chapter*{Références bibliographiques}
-\addcontentsline{toc}{chapter}{Références bibliographiques}
 \begin{thebibliography}{9}
   \bibitem{masvs}
   OWASP, \emph{Mobile Application Security Verification Standard (MASVS)}.
-  \placeholder{version, URL et date de consultation}
+  \url{https://mas.owasp.org/MASVS/}. Consulté le 10 décembre 2026.
 
   \bibitem{mastg}
   OWASP, \emph{Mobile Application Security Testing Guide (MASTG)}.
-  \placeholder{test(s) utilisé(s), URL et date de consultation}
+  \url{https://mas.owasp.org/MASTG/}. Consulté le 10 décembre 2026.
 
   \bibitem{androidlogging}
-  Android Developers, \emph{Documentation officielle relative aux journaux Android}.
-  \placeholder{URL et date de consultation}
-
-  \bibitem{project}
-  Allsafe, \emph{Dépôt et documentation du projet}.
-  \placeholder{commit audité, URL et date de consultation}
+  Android Developers, \emph{Afficher les journaux avec Logcat}.
+  \url{https://developer.android.com/studio/debug/logcat}. Consulté le 10 décembre 2026.
 \end{thebibliography}
 
 \end{document}

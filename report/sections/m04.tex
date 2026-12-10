@@ -8,17 +8,15 @@ Cette section présente deux constats relatifs à la protection des données sen
 \begin{description}[style=nextline,leftmargin=4.2cm]
   \item[Composant source] \path{InsecureLogging.java}
   \item[Méthode concernée] \texttt{onCreateView} et le traitement de validation du champ de saisie
-  \item[Référence MASVS] MASVS-STORAGE-2 (prévention de la fuite de données sensibles) % TODO: confirmer l'intitulé officiel sur mas.owasp.org
-  \item[MASWE / MASTG] MASWE-0001 (données sensibles dans les journaux) ; MASTG-TEST-0203 \og Leakage of Sensitive Data via Logging APIs \fg{} % TODO: confirmer l'intitulé officiel du MASWE
+  \item[Référence MASVS] MASVS-STORAGE-2 (l'application empêche la fuite de données sensibles)
+  \item[MASWE / MASTG] MASWE-0005 ; MASTG-TEST-0297 (exposition par les API de journalisation)
 \end{description}
 
 \subsubsection{Description du constat et risque}
-Le défi \og Insecure Logging \fg{} demande à l'utilisateur de saisir un secret dans un champ de texte. Lorsque la saisie est validée avec la touche \og Terminé \fg{} du clavier (action d'édition~6) et que le champ n'est pas vide, l'application écrit dans le journal système un message de niveau Debug, avec l'étiquette \texttt{ALLSAFE}, composé de la phrase \texttt{User entered secret:} suivie de la valeur saisie. La donnée sensible est donc enregistrée en clair dans Logcat.
-
-La lecture de ces journaux suppose un accès par \texttt{adb} (débogage USB), un rapport de bogue, un outil de collecte de journaux ou une application système disposant de la permission \texttt{READ\_LOGS}. Depuis Android~4.1, seules les applications système privilégiées peuvent obtenir cette permission : une application tierce ordinaire ne peut pas lire les journaux d'une autre application. Le risque est donc limité mais réel, car toute personne ou tout outil ayant accès aux journaux obtient la valeur saisie. La gravité est estimée faible à moyenne, selon la sensibilité de la donnée. Aucune donnée réelle ou personnelle n'est utilisée.
+Le défi \og Insecure Logging \fg{} demande de saisir un secret. À la validation, l'application écrit sa valeur en clair dans Logcat avec la fonction \texttt{Log.d}. Une personne ayant accès aux journaux peut la lire. Sur Android, une application ordinaire ne peut pas lire les journaux d'une autre application. L'accès peut toutefois venir d'ADB, d'un rapport de bogue ou d'un outil privilégié. Le risque dépend de cet accès. Le test utilise une valeur fictive.
 
 \subsubsection{Reproduction et preuve avant correction}
-Les essais sont réalisés sur un émulateur Android~11 (API~30, architecture x86), avec l'application Allsafe issue du commit audité \texttt{c732915}, sans modification du code. La donnée fictive utilisée est la chaîne \texttt{ENSIASD}. Après avoir ouvert le défi, filtré Logcat sur le paquet \texttt{infosecadventures.allsafe} et vidé le journal, la valeur de test est saisie puis validée avec la touche \og Terminé \fg{}. Logcat affiche alors une ligne de niveau Debug contenant la valeur saisie (figure~\ref{fig:log-before}). L'analyse du code décompilé avec JADX confirme l'origine de cette ligne : un appel à \texttt{Log.d} dans la fonction lambda associée à \texttt{onCreateView}.
+Le test est réalisé sur un émulateur Android~11 (API~30). La valeur fictive \texttt{ENSIASD} est saisie puis validée. Logcat affiche un message contenant cette valeur (figure~\ref{fig:log-before}). L'analyse avec JADX confirme l'appel à \texttt{Log.d}.
 
 \begin{figure}[htbp]
   \centering
