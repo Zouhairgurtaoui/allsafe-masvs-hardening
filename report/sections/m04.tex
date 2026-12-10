@@ -1,51 +1,68 @@
-\section{Contribution M04 -- Zouhair Guertaoui}
-\placeholder{Présenter brièvement la responsabilité M04 et délimiter les constats traités dans cette contribution.}
+\section{Stockage et journalisation}
+Cette section présente deux constats relatifs à la protection des données sensibles : la fuite d'une donnée saisie par l'utilisateur dans les journaux système (Logcat) et la présence d'identifiants codés en dur dans le code de l'application. Chaque constat suit la même démarche : classification selon l'OWASP MASVS~v2, description du risque, reproduction en laboratoire, correction, puis re-test à l'identique.
 
-\subsection{F06 -- Fuite de données sensibles dans Logcat}
+\subsection{Fuite de données sensibles dans Logcat}
 \label{subsec:f06}
 
 \subsubsection{Identification et classification}
 \begin{description}[style=nextline,leftmargin=4.2cm]
-  \item[Responsable] M04 -- Zouhair Guertaoui
   \item[Composant source] \path{InsecureLogging.java}
   \item[Méthode concernée] \texttt{onCreateView} et le traitement de validation du champ de saisie
-  \item[Référence MASVS] MASVS-STORAGE-2 (référence de travail, intitulé à confirmer)
-  \item[MASWE / MASTG] \placeholder{identifiants et intitulés officiels vérifiés}
+  \item[Référence MASVS] MASVS-STORAGE-2 (prévention de la fuite de données sensibles) % TODO: confirmer l'intitulé officiel sur mas.owasp.org
+  \item[MASWE / MASTG] MASWE-0001 (données sensibles dans les journaux) ; MASTG-TEST-0203 \og Leakage of Sensitive Data via Logging APIs \fg{} % TODO: confirmer l'intitulé officiel du MASWE
   \item[Statut à la remise] \placeholder{à renseigner}
 \end{description}
 
 \subsubsection{Description du constat et risque}
-\placeholder{Décrire la donnée exposée, la condition de déclenchement, le contenu écrit dans Logcat, les prérequis de lecture des journaux et l'impact. Ne pas inclure de donnée réelle ou personnelle.}
+Le défi \og Insecure Logging \fg{} demande à l'utilisateur de saisir un secret dans un champ de texte. Lorsque la saisie est validée avec la touche \og Terminé \fg{} du clavier (action d'édition~6) et que le champ n'est pas vide, l'application écrit dans le journal système un message de niveau Debug, avec l'étiquette \texttt{ALLSAFE}, composé de la phrase \texttt{User entered secret:} suivie de la valeur saisie. La donnée sensible est donc enregistrée en clair dans Logcat.
+
+La lecture de ces journaux suppose un accès par \texttt{adb} (débogage USB), un rapport de bogue, un outil de collecte de journaux ou une application système disposant de la permission \texttt{READ\_LOGS}. Depuis Android~4.1, seules les applications système privilégiées peuvent obtenir cette permission : une application tierce ordinaire ne peut pas lire les journaux d'une autre application. Le risque est donc limité mais réel, car toute personne ou tout outil ayant accès aux journaux obtient la valeur saisie. La gravité est estimée faible à moyenne, selon la sensibilité de la donnée. Aucune donnée réelle ou personnelle n'est utilisée.
 
 \subsubsection{Reproduction et preuve avant correction}
-\placeholder{Indiquer l'appareil ou l'émulateur, la version de l'application, la donnée fictive utilisée et les étapes exactes pour reproduire le constat.}
+Les essais sont réalisés sur un émulateur Android~11 (API~30, architecture x86), avec l'application Allsafe issue du commit audité \texttt{c732915}, sans modification du code. La donnée fictive utilisée est la chaîne \texttt{ENSIASD}. Après avoir ouvert le défi, filtré Logcat sur le paquet \texttt{infosecadventures.allsafe} et vidé le journal, la valeur de test est saisie puis validée avec la touche \og Terminé \fg{}. Logcat affiche alors une ligne de niveau Debug contenant la valeur saisie (figure~\ref{fig:log-before}). L'analyse du code décompilé avec JADX confirme l'origine de cette ligne : un appel à \texttt{Log.d} dans la fonction lambda associée à \texttt{onCreateView}.
 
-\evidencebox{F06 -- preuve de la saisie de test avant correction}
-\evidencebox{F06 -- observation Logcat avant correction}
-\evidencebox{F06 -- extrait de code source ou décompilé}
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[c]{0.22\textwidth}
+    \centering
+    \includegraphics[height=6.2cm,keepaspectratio]{figures/01-M04-F06.png}\\[2pt]
+    {\footnotesize (a) Saisie de la valeur de test}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.74\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/02-M04-F06.png}\\[2pt]
+    {\footnotesize (b) Ligne observée dans Logcat}\\[10pt]
+    \includegraphics[width=\linewidth]{figures/03-M04-F06.png}\\[2pt]
+    {\footnotesize (c) Code décompilé (JADX) : appel de journalisation}
+  \end{minipage}
+  \caption{Constat avant correction : la valeur saisie est écrite en clair dans le journal système.}
+  \label{fig:log-before}
+\end{figure}
 
 \subsubsection{Correction apportée}
-\placeholder{Décrire le changement réalisé dans le code, son commit et sa Pull Request. Préciser si l'appel de journalisation est supprimé ou s'il ne journalise plus de donnée sensible.}
+La correction consiste à supprimer l'appel de journalisation qui écrit la valeur saisie. Le traitement fonctionnel du champ n'est pas modifié. Aucune valeur saisie par l'utilisateur ne doit apparaître dans un message de journal, y compris dans les versions de débogage. \placeholder{Indiquer l'identifiant du commit et le lien de la Pull Request.}
 
-\begin{lstlisting}[caption={F06 -- emplacement pour l'extrait de correction}]
-// Inserer ici un extrait minimal du code corrige.
-// Ne jamais journaliser la valeur du secret.
+% TODO: vérifier l'extrait ci-dessous par rapport au code source réel après modification
+\begin{lstlisting}[caption={Principe de la correction (extrait minimal)}]
+// Avant (code decompile)
+Log.d("ALLSAFE", "User entered secret: " + secret.getText().toString());
+
+// Apres : l'appel est supprime, aucune valeur saisie n'est journalisee
 \end{lstlisting}
 
 \subsubsection{Re-test et résultat}
-\placeholder{Rejouer les mêmes étapes et avec la même donnée fictive. Décrire le résultat observé dans l'interface et Logcat, puis conclure sur le critère de réussite.}
+Les mêmes étapes sont rejouées avec la même valeur de test sur l'application corrigée. Le critère de réussite est l'absence, dans Logcat, de toute ligne contenant la valeur saisie. \placeholder{Décrire le résultat observé dans l'interface et dans Logcat.}
 
-\evidencebox{F06 -- preuve après correction : absence de la donnée dans Logcat}
+\evidencebox{Observation de Logcat après correction : absence de la valeur saisie}
 
 \subsubsection{Limites et risque résiduel}
-\placeholder{Documenter les autres points de journalisation examinés, les limites de l'environnement et le risque résiduel.}
+La correction supprime cette fuite précise. Les autres appels de journalisation de l'application doivent être examinés par une recherche du motif \texttt{Log.} dans le code décompilé \placeholder{indiquer les points examinés et leur résultat}. Les journaux produits par des composants externes, comme le clavier ou les services Android, ne sont pas sous le contrôle de l'application, et les essais portent sur une version de débogage exécutée sur émulateur. Retirer les appels de journalisation des versions de production avec R8 constitue un filet de sécurité complémentaire, sans remplacer la suppression de la donnée à la source. Le risque résiduel est faible, sous réserve de l'examen des autres points de journalisation.
 
-\subsection{F07 -- Identifiants codés en dur}
+\subsection{Identifiants codés en dur}
 \label{subsec:f07}
 
 \subsubsection{Identification et classification}
 \begin{description}[style=nextline,leftmargin=4.2cm]
-  \item[Responsable] M04 -- Zouhair Guertaoui
   \item[Composant source] \path{HardcodedCredentials.kt}
   \item[Emplacement] \placeholder{classe, constante et lignes concernées}
   \item[Référence MASVS] STORAGE / CRYPTO (rattachement indicatif à vérifier)
@@ -54,25 +71,25 @@
 \end{description}
 
 \subsubsection{Description du constat et risque}
-\placeholder{Décrire où les identifiants sont intégrés, leur usage, les prérequis d'extraction et l'impact. Dans le rapport, masquer les valeurs des secrets et utiliser des marqueurs tels que \texttt{<SECRET>}.}
+\placeholder{Décrire où les identifiants sont intégrés, leur usage, les prérequis d'extraction et l'impact. Masquer les valeurs des secrets et utiliser des marqueurs tels que \texttt{<SECRET>}.}
 
 \subsubsection{Reproduction et preuve avant correction}
-\placeholder{Expliquer comment le constat a été confirmé (analyse statique, décompilation ou autre méthode réellement utilisée) et référencer les preuves avant correction.}
+\placeholder{Expliquer comment le constat a été confirmé (analyse statique, décompilation ou autre méthode réellement utilisée) et référencer les preuves.}
 
-\evidencebox{F07 -- preuve de la présence d'identifiants dans le code}
+\evidencebox{Preuve de la présence d'identifiants dans le code}
 
 \subsubsection{Correction apportée}
 \placeholder{Décrire la stratégie retenue pour supprimer les secrets du client mobile, les éventuels changements côté service, ainsi que le commit et la Pull Request. Ne pas recopier les secrets dans le rapport.}
 
-\begin{lstlisting}[caption={F07 -- emplacement pour un extrait expurgé}]
+\begin{lstlisting}[caption={Extrait expurge}]
 // Inserer ici un extrait expurge ou un pseudo-code.
 // Remplacer toute valeur sensible par <SECRET>.
 \end{lstlisting}
 
 \subsubsection{Re-test et résultat}
-\placeholder{Décrire la vérification après correction : inspection de l'APK ou du code, comportement fonctionnel, et confirmation qu'aucun identifiant sensible n'est embarqué.}
+\placeholder{Décrire la vérification après correction : inspection de l'APK ou du code, comportement fonctionnel, confirmation qu'aucun identifiant sensible n'est embarqué.}
 
-\evidencebox{F07 -- preuve après correction}
+\evidencebox{Preuve après correction}
 
 \subsubsection{Limites et risque résiduel}
 \placeholder{Préciser les limites de la solution, la gestion des secrets côté serveur et les vérifications complémentaires nécessaires.}
