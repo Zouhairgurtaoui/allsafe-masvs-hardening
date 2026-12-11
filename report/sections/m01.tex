@@ -1,0 +1,471 @@
+
+% ============================================================
+% CHAPITRE 3 : STOCKAGE ET CRYPTOGRAPHIE
+% Contribution M01 -- Salma Maaninou
+% Fichier : chapitre3.tex
+% Compilation depuis la racine du projet.
+% ============================================================
+
+\chapter{Stockage et cryptographie}
+\label{chap:stockage-cryptographie}
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+Les identifiants saisis par l'utilisateur et les secrets cryptographiques comptent parmi les actifs les plus sensibles d'une application mobile. Ce chapitre présente les travaux réalisés sur deux constats de sécurité :
+
+\begin{itemize}
+    \item F01 : enregistrement d'un mot de passe en clair dans les préférences partagées (\textit{SharedPreferences}) ;
+    \item F02 : utilisation de mécanismes cryptographiques faibles (clé codée en dur, AES-ECB, MD5 et \texttt{java.util.Random}) ;
+    \item Corrections appliquées et vérifications associées.
+\end{itemize}
+
+Chaque constat suit la démarche commune du projet : identification et classification selon l'OWASP MASVS v2, description du risque, reproduction et preuve avant correction, correction, puis re-test à l'identique. Les tests utilisent des valeurs fictives et un émulateur Android.
+
+% ============================================================
+% F01
+% ============================================================
+
+\section{F01 -- Stockage non sécurisé des identifiants}
+\label{sec:f01}
+
+\subsection{Identification et classification}
+
+\begin{description}
+    \item[Composant source] \texttt{InsecureSharedPreferences.java}
+    \item[Méthode concernée] Traitement de l'enregistrement des identifiants (bouton « Store credentials »).
+    \item[Référence MASVS] MASVS-STORAGE-1 (stockage sécurisé des données sensibles).
+    \item[Référence MASWE] MASWE-0001 (données sensibles stockées sans chiffrement dans le stockage privé).
+    \item[MASTG] Analyse statique du code et inspection du fichier de préférences avec ADB.
+    \item[Responsable] M01 -- Salma Maaninou.
+    \item[Statut] Corrigé et re-testé.
+\end{description}
+
+\subsection{Description du constat et risque}
+
+Le défi « Insecure Shared Preferences » propose un portail de connexion dans lequel l'utilisateur saisit un nom d'utilisateur et un mot de passe avec confirmation.
+
+Dans la version initiale, le code enregistre les deux valeurs dans un fichier \texttt{SharedPreferences}, notamment à l'aide de la méthode \texttt{putString("password", ...)}.
+
+Le mode \texttt{MODE\_PRIVATE} limite l'accès direct au fichier aux applications autorisées par Android, mais il ne chiffre pas son contenu. Le mot de passe est donc conservé en texte clair dans le stockage privé de l'application.
+
+Une exposition suppose un accès privilégié, par exemple un appareil compromis, un accès ADB à une version de débogage, une sauvegarde ou une extraction de données.
+
+Les risques associés sont les suivants :
+
+\begin{itemize}
+    \item Divulgation des identifiants de connexion ;
+    \item Accès non autorisé aux informations du compte ;
+    \item Réutilisation du mot de passe sur d'autres services ;
+    \item Exploitation des données si l'environnement local est compromis.
+\end{itemize}
+
+\subsection{Reproduction et preuve avant correction}
+
+Le défi est ouvert depuis le menu des modules d'Allsafe, puis le portail de saisie des identifiants est affiché.
+
+L'analyse du fichier \texttt{InsecureSharedPreferences.java} confirme l'enregistrement du mot de passe avec \texttt{putString()}.
+
+La figure~\ref{fig:f01-before} présente le code vulnérable avant correction.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]
+    {report/figures/01-M01-F01.png}
+    \caption{F01 -- Constat avant correction : stockage du mot de passe dans SharedPreferences.}
+    \label{fig:f01-before}
+\end{figure}
+
+\subsection{Correction apportée}
+
+La correction supprime la conservation du mot de passe dans les préférences partagées.
+
+Les modifications réalisées sont les suivantes :
+
+\begin{itemize}
+    \item Conservation uniquement du nom d'utilisateur ;
+    \item Suppression de l'entrée associée au mot de passe avec \texttt{editor.remove("password")} ;
+    \item Vidage des champs de saisie du mot de passe après le traitement ;
+    \item Conservation du fonctionnement général de l'inscription.
+\end{itemize}
+
+La suppression de la clé permet également d'effacer une éventuelle valeur enregistrée par une version précédente.
+
+Le principe de la correction est illustré par le code suivant :
+
+\begin{verbatim}
+editor.putString("username", user);
+editor.remove("password");
+editor.apply();
+
+password.setText("");
+passwordAgain.setText("");
+\end{verbatim}
+
+La figure~\ref{fig:f01-after} présente le code après correction.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]
+    {report/figures/02-M01-F01.png}
+    \caption{F01 -- Code corrigé : suppression de l'enregistrement du mot de passe.}
+    \label{fig:f01-after}
+\end{figure}
+
+\subsection{Re-test après correction}
+
+Le test d'inscription est répété avec la valeur fictive \texttt{salma\_test}.
+
+L'application affiche le message « Successful registration! » et les champs du mot de passe sont vidés.
+
+Le fichier de préférences est ensuite vérifié avec la commande suivante :
+
+\begin{verbatim}
+adb shell run-as infosecadventures.allsafe cat shared_prefs/user.xml
+\end{verbatim}
+
+Le résultat contient uniquement l'entrée \texttt{username}. Aucune entrée correspondant au mot de passe n'est présente.
+
+Le tableau~\ref{tab:f01-tests} résume les résultats obtenus.
+
+\begin{table}[H]
+\centering
+\caption{F01 -- Tests de vérification après correction.}
+\label{tab:f01-tests}
+\begin{tabular}{|p{0.34\textwidth}|p{0.40\textwidth}|p{0.18\textwidth}|}
+\hline
+\textbf{Scénario} & \textbf{Résultat} & \textbf{Illustration} \\
+\hline
+Inscription avec des valeurs fictives &
+Réussie, champs de mot de passe vidés &
+Figure F01 \\
+\hline
+Lecture de user.xml avec ADB &
+Seule la clé username est présente &
+Figure F01 \\
+\hline
+Compilation et installation &
+BUILD SUCCESSFUL ; installation réussie &
+Figure F01 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]
+    {report/figures/03-M01-F01.png}
+    \caption{F01 -- Test d'inscription et vérification après correction.}
+    \label{fig:f01-retest}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]
+    {report/figures/04-M01-F01.png}
+    \caption{F01 -- Contenu de user.xml après correction.}
+    \label{fig:f01-xml}
+\end{figure}
+
+\subsection{Limites résiduelles et pistes d'amélioration}
+
+La correction supprime l'enregistrement du mot de passe dans le mécanisme étudié ; elle ne signifie pas que toutes les données de l'application sont chiffrées.
+
+Le test porte sur un émulateur et des valeurs fictives.
+
+Si une information sensible devait être conservée localement, par exemple pour maintenir une session, il serait préférable de stocker un jeton à durée limitée plutôt que le mot de passe, et de protéger ce jeton à l'aide d'une clé gérée par Android Keystore.
+
+% ============================================================
+% F02
+% ============================================================
+
+\section{F02 -- Cryptographie faible}
+\label{sec:f02}
+
+\subsection{Identification et classification}
+
+\begin{description}
+    \item[Composant source] \texttt{WeakCryptography.java}
+    \item[Méthodes concernées] \texttt{encrypt()}, \texttt{md5Hash()} et \texttt{randomNumber()}.
+    \item[Référence MASVS] MASVS-CRYPTO-1 (cryptographie robuste) et MASVS-CRYPTO-2 (gestion des clés).
+    \item[Références MASWE] MASWE-0007 (chiffrement inadapté), MASWE-0008 (hachage inadapté) et MASWE-0012 (génération de nombres aléatoires inadaptée).
+    \item[MASTG] Analyse statique du code et tests fonctionnels des mécanismes cryptographiques.
+    \item[Responsable] M01 -- Salma Maaninou.
+    \item[Statut] Corrigé et re-testé.
+\end{description}
+
+\subsection{Description du constat et risque}
+
+Le défi « Weak Cryptography » propose trois fonctions : chiffrer un texte saisi, calculer son empreinte et générer un nombre aléatoire.
+
+L'analyse du fichier \texttt{WeakCryptography.java} met en évidence quatre pratiques faibles :
+
+\begin{itemize}
+    \item Une clé AES codée directement dans le code source ;
+    \item L'utilisation du chiffrement AES en mode ECB avec \texttt{PKCS5Padding} ;
+    \item L'utilisation de MD5 pour le hachage ;
+    \item L'utilisation de \texttt{java.util.Random} pour la génération de nombres aléatoires.
+\end{itemize}
+
+Ces pratiques compromettent la confidentialité des données chiffrées et la robustesse des mécanismes utilisés.
+
+\begin{table}[H]
+\centering
+\caption{F02 -- Faiblesses initiales et risques associés.}
+\label{tab:f02-risques}
+\begin{tabular}{|p{0.20\textwidth}|p{0.34\textwidth}|p{0.36\textwidth}|}
+\hline
+\textbf{Faiblesse} & \textbf{Constat dans le code} & \textbf{Risque associé} \\
+\hline
+Clé AES codée en dur &
+Constante KEY définie dans le code source &
+Clé récupérable depuis le code ou le paquet ; déchiffrement possible des données protégées. \\
+\hline
+Mode AES-ECB &
+AES/ECB/PKCS5PADDING &
+Révélation de structures dans les données chiffrées et absence d'authentification. \\
+\hline
+Hachage MD5 &
+getInstance("MD5") &
+Résistance aux collisions insuffisante ; algorithme obsolète. \\
+\hline
+Générateur Random &
+new Random().nextInt(100000) &
+Valeurs potentiellement prévisibles ; classe non conçue pour la sécurité. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Reproduction et preuve avant correction}
+
+L'inspection du code source initial confirme les quatre constats.
+
+La clé AES est définie directement dans le code, le chiffrement utilise le mode ECB, l'empreinte est calculée avec MD5 et la génération aléatoire repose sur \texttt{Random}.
+
+La figure~\ref{fig:f02-before} présente les faiblesses identifiées dans le fichier \texttt{WeakCryptography.java}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+    {report/figures/01-M01-F02.png}
+    \caption{F02 -- Constats avant correction dans WeakCryptography.java.}
+    \label{fig:f02-before}
+\end{figure}
+
+\subsection{Corrections apportées}
+
+Quatre corrections sont appliquées afin de renforcer les mécanismes cryptographiques.
+
+Le tableau~\ref{tab:f02-corrections} résume les changements réalisés.
+
+\begin{table}[H]
+\centering
+\caption{F02 -- Corrections appliquées.}
+\label{tab:f02-corrections}
+\begin{tabular}{|p{0.22\textwidth}|p{0.32\textwidth}|p{0.32\textwidth}|}
+\hline
+\textbf{Faiblesse} & \textbf{Avant} & \textbf{Après} \\
+\hline
+Gestion de la clé &
+Constante KEY &
+Clé AES générée et conservée dans Android Keystore \\
+\hline
+Chiffrement &
+AES/ECB/PKCS5PADDING &
+AES/GCM/NoPadding avec IV propre à chaque chiffrement \\
+\hline
+Hachage &
+MD5 &
+SHA-256 \\
+\hline
+Aléatoire &
+java.util.Random &
+java.security.SecureRandom \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Protection de la clé avec Android Keystore}
+
+La clé codée en dur est supprimée. Une clé AES est générée par le fournisseur Android Keystore, avec le mode GCM et sans remplissage, puis relue par son alias lors des opérations suivantes.
+
+La clé n'apparaît plus dans le code source et son exposition à l'application est limitée par la plateforme.
+
+\subsubsection{Chiffrement authentifié AES-GCM}
+
+AES-GCM remplace AES-ECB. Ce mode assure la confidentialité, l'intégrité et l'authenticité du contenu chiffré.
+
+Un vecteur d'initialisation (IV) est produit à chaque chiffrement. Il doit rester unique pour une même clé.
+
+L'IV est placé devant les données chiffrées, puis l'ensemble est encodé en Base64 pour l'affichage. Base64 est un encodage et non un mécanisme de chiffrement.
+
+\subsubsection{SHA-256 et SecureRandom}
+
+MD5 est remplacé par SHA-256, qui fournit une empreinte de 256 bits et résiste mieux aux collisions.
+
+La classe \texttt{Random} est remplacée par \texttt{SecureRandom}, conçue pour produire des valeurs adaptées aux opérations cryptographiques.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+    {report/figures/02-M01-F02.png}
+    \caption{F02 -- Code après correction : Android Keystore et chiffrement AES-GCM.}
+    \label{fig:f02-after}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+    {report/figures/03-M01-F02.png}
+    \caption{F02 -- Code après correction : SHA-256 et SecureRandom.}
+    \label{fig:f02-crypto}
+\end{figure}
+
+\subsection{Tests dynamiques et résultats}
+
+Les trois fonctions de l'interface sont testées avec la valeur fictive \texttt{HelloAllsafe2026}.
+
+Un test supplémentaire chiffre puis déchiffre cette valeur avec la même clé et compare le résultat à l'original.
+
+Le journal Logcat est consulté avec la commande suivante :
+
+\begin{verbatim}
+adb logcat -d -s F02_TEST
+\end{verbatim}
+
+Le journal affiche les valeurs originale et déchiffrée, puis le résultat du test.
+
+La compilation du projet corrigé se termine par \texttt{BUILD SUCCESSFUL} et l'installation sur l'émulateur est réussie.
+
+\begin{table}[H]
+\centering
+\caption{F02 -- Tests de vérification après correction.}
+\label{tab:f02-tests}
+\begin{tabular}{|p{0.30\textwidth}|p{0.48\textwidth}|p{0.14\textwidth}|}
+\hline
+\textbf{Scénario} & \textbf{Résultat} & \textbf{Illustration} \\
+\hline
+Chiffrement du texte de test &
+Texte chiffré affiché, encodé en Base64 &
+Figure F02 \\
+\hline
+Hachage du texte de test &
+Empreinte SHA-256 affichée &
+Figure F02 \\
+\hline
+Génération d'un nombre &
+Entier affiché &
+Figure F02 \\
+\hline
+Chiffrement puis déchiffrement AES-GCM &
+Valeurs identiques ; AES-GCM TEST: true &
+Logcat \\
+\hline
+Compilation et installation &
+BUILD SUCCESSFUL ; installation réussie &
+Figure F02 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+    {report/figures/04-M01-F02.png}
+    \caption{F02 -- Interface du défi après correction.}
+    \label{fig:f02-interface}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+    {report/figures/05-M01-F02.png}
+    \caption{F02 -- Résultats des trois fonctions après correction.}
+    \label{fig:f02-resultats}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+    {report/figures/06-M01-F02.png}
+    \caption{F02 -- Journal Logcat : le contenu déchiffré est identique au contenu original (AES-GCM TEST: true).}
+    \label{fig:f02-logcat}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.90\textwidth]
+    {report/figures/07-M01-F02.png}
+    \caption{F02 -- Compilation et installation de la version corrigée.}
+    \label{fig:f02-build}
+\end{figure}
+
+\subsection{Limites résiduelles et pistes d'amélioration}
+
+Plusieurs limites subsistent :
+
+\begin{itemize}
+    \item SHA-256 convient à un hachage général, mais pas au stockage de mots de passe. Pour cet usage, une fonction de dérivation avec sel, comme PBKDF2 ou Argon2id, doit être utilisée.
+    \item Les tests sont réalisés sur émulateur : le niveau de protection matérielle de la clé Android Keystore n'est pas évalué. Sur un appareil réel, il dépend du matériel disponible.
+    \item La rotation et l'invalidation de la clé ne sont pas traitées dans ce travail.
+    \item Le test de déchiffrement valide le fonctionnement d'AES-GCM sur une valeur fictive ; il ne remplace pas une revue complète de tous les usages de la cryptographie dans l'application.
+\end{itemize}
+
+% ============================================================
+% SYNTHESE
+% ============================================================
+
+\section{Synthèse des résultats F01 et F02}
+\label{sec:synthese-m01}
+
+Le tableau~\ref{tab:synthese-m01} rassemble les constats traités dans ce chapitre.
+
+\begin{table}[H]
+\centering
+\caption{Synthèse des corrections F01 et F02.}
+\label{tab:synthese-m01}
+\begin{tabular}{|p{0.08\textwidth}|p{0.27\textwidth}|p{0.32\textwidth}|p{0.16\textwidth}|p{0.10\textwidth}|}
+\hline
+\textbf{ID} & \textbf{Constat} & \textbf{Correction} & \textbf{MASVS} & \textbf{État} \\
+\hline
+F01 &
+Mot de passe en clair dans SharedPreferences &
+Suppression de l'enregistrement et vidage des champs &
+STORAGE-1 &
+Corrigé \\
+\hline
+F02 &
+Clé AES codée en dur &
+Android Keystore &
+CRYPTO-2 &
+Corrigé \\
+\hline
+F02 &
+Chiffrement AES-ECB &
+AES-GCM &
+CRYPTO-1 &
+Corrigé \\
+\hline
+F02 &
+Hachage MD5 &
+SHA-256 &
+CRYPTO-1 &
+Corrigé \\
+\hline
+F02 &
+java.util.Random &
+SecureRandom &
+CRYPTO-1 &
+Corrigé \\
+\hline
+\end{tabular}
+\end{table}
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+Les constats F01 et F02 sont corrigés dans le périmètre testé. Le mot de passe n'est plus conservé dans SharedPreferences, et les mécanismes cryptographiques faibles ont été remplacés par Android Keystore, AES-GCM, SHA-256 et SecureRandom.
+
+Les re-tests confirment le fonctionnement de l'application et l'absence du mot de passe dans le fichier contrôlé.
+
+Ces résultats restent limités à l'émulateur et aux fonctions étudiées ; ils ne constituent pas une garantie exhaustive de sécurité.
