@@ -71,6 +71,17 @@ L'inspection de l'application avec JADX montre la constante SOAP et son utilisat
   \caption{identifiants intégrés au code et utilisés dans la requête POST.}
   \label{fig:f07-before}
 \end{figure}
+L'inspection de l'application avec JADX montre la constante \texttt{BODY}
+et son utilisation dans la requête POST (figure~\ref{fig:hardcoded_body}).
+La ressource \texttt{dev\_env} du fichier \texttt{strings.xml} contient
+également des informations d'authentification dans l'URL
+(figure~\ref{fig:dev_env_strings}).
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/02-M04-F07.png}
+    \caption{Ressource \texttt{dev\_env} dans \texttt{strings.xml} : informations d'authentification présentes dans l'URL.}
+    \label{fig:dev_env_strings}
+\end{figure}
 
 \subsubsection{Correction recommandée}
 Supprimer la constante \texttt{BODY}, les identifiants SOAP et les informations d'authentification de \texttt{dev\_env}. Tant qu'une API sécurisée n'est pas disponible, ne pas envoyer la requête depuis l'application. Pour conserver cette fonction, les identifiants SOAP doivent être conservés et utilisés côté serveur.
