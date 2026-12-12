@@ -13,26 +13,43 @@
 Le défi utilisait une clé AES codée dans le code, le mode ECB, MD5 et \texttt{Random}. La clé pouvait être extraite de l'application. ECB ne protège pas correctement les motifs des données, MD5 est faible et \texttt{Random} n'est pas conçu pour les usages de sécurité.
 
 \subsection{Reproduction et preuve avant correction}
-L'analyse du code avant correction a relevé une clé AES intégrée, \texttt{AES/ECB/PKCS5PADDING}, \texttt{MD5} et \texttt{java.util.Random}. La clé n'est pas reproduite dans ce rapport. Les figures~\ref{fig:f02-before} montrent les usages de MD5 et de \texttt{Random}.
+Les figures~\ref{fig:f02-key-ecb} et~\ref{fig:f02-md5-random} montrent la clé intégrée, le mode AES-ECB, MD5 et \texttt{Random}. La clé visible dans le code n'est pas recopiée dans le texte du rapport.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.48\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{figures/03-M01-F02.png}
-    {\footnotesize Hachage avec MD5}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{figures/04-M01-F02.png}
-    {\footnotesize Génération avec Random}
-  \end{minipage}
-  \caption{Extraits du code avant correction.}
-  \label{fig:f02-before}
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/01-M01-F02.png}
+  \caption{Clé AES codée dans le code avant correction.}
+  \label{fig:f02-key-ecb}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/02-M01-F02.png}
+  \caption{Chiffrement AES en mode ECB avant correction.}
+  \label{fig:f02-ecb}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/03-M01-F02.png}
+  \caption{Hachage avec MD5 avant correction.}
+  \label{fig:f02-md5-random}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/04-M01-F02.png}
+  \caption{Génération aléatoire avec \texttt{Random} avant correction.}
+  \label{fig:f02-random-before}
+\end{figure}
+
+La figure~\ref{fig:f02-interface} présente l'écran du défi utilisé pour les essais avant correction.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/08-M01-F02.png}
+  \caption{Écran du défi Weak Cryptography avant les essais.}
+  \label{fig:f02-interface}
 \end{figure}
 
 \subsection{Correction et retest}
-La clé est générée et conservée dans Android Keystore. Le chiffrement utilise AES-GCM avec un vecteur d'initialisation. MD5 et \texttt{Random} sont remplacés par SHA-256 et \texttt{SecureRandom}.
+La clé est désormais générée et conservée dans Android Keystore. Le chiffrement utilise AES-GCM avec un vecteur d'initialisation. MD5 est remplacé par SHA-256 et \texttt{Random} par \texttt{SecureRandom}.
 
 \begin{lstlisting}[language=Java,caption={Mécanismes après correction}]
 KeyStore.getInstance("AndroidKeyStore");
@@ -41,18 +58,68 @@ MessageDigest.getInstance("SHA-256");
 SecureRandom secureRandom = new SecureRandom();
 \end{lstlisting}
 
-Les figures~\ref{fig:f02-after-keystore} et~\ref{fig:f02-after-gcm} montrent la gestion de la clé et le chiffrement corrigés. La compilation a réussi et les essais documentés confirment le chiffrement et le déchiffrement. SHA-256 ne doit pas être utilisé seul pour stocker des mots de passe. AES-GCM exige un vecteur unique pour chaque chiffrement avec la même clé.
-
-\begin{figure}[htbp]
+Les figures~\ref{fig:f02-keystore},~\ref{fig:f02-gcm} et~\ref{fig:f02-mechanisms} montrent les corrections du code.
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth,height=5cm,keepaspectratio]{figures/05-M01-F02.png}
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/05-M01-F02.png}
   \caption{Après correction : génération et conservation de la clé dans Android Keystore.}
-  \label{fig:f02-after-keystore}
+  \label{fig:f02-keystore}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/06-M01-F02.png}
+  \caption{Après correction : chiffrement AES-GCM et création du vecteur d'initialisation.}
+  \label{fig:f02-gcm}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/07-M01-F02.png}
+  \caption{Génération sécurisée avec \texttt{SecureRandom}.}
+  \label{fig:f02-mechanisms}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/09-M01-F02.png}
+  \caption{Remplacement de MD5 par SHA-256.}
+  \label{fig:f02-sha256}
 \end{figure}
 
-\begin{figure}[htbp]
+La compilation et l'installation ont réussi (figure~\ref{fig:f02-build}). Les essais confirment le chiffrement et le déchiffrement AES-GCM ainsi que le hachage et la génération aléatoire (figures~\ref{fig:f02-logcat} à~\ref{fig:f02-random-after}).
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth,height=5cm,keepaspectratio]{figures/06-M01-F02.png}
-  \caption{Après correction : chiffrement AES-GCM avec un vecteur d'initialisation.}
-  \label{fig:f02-after-gcm}
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/10-M01-F02.png}
+  \caption{Compilation et installation de la version corrigée.}
+  \label{fig:f02-build}
 \end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/11-M01-F02.png}
+  \caption{Logcat : chiffrement, déchiffrement et test AES-GCM réussis.}
+  \label{fig:f02-logcat}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/12-M01-F02.png}
+  \caption{Test après correction : calcul du hachage SHA-256.}
+  \label{fig:f02-hash-after}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/13-M01-F02.png}
+  \caption{Test après correction : chiffrement des données.}
+  \label{fig:f02-encrypt-after}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/14-M01-F02.png}
+  \caption{Premier essai après correction avec SecureRandom.}
+  \label{fig:f02-random-after}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/15-M01-F02.png}
+  \caption{Second essai après correction avec SecureRandom.}
+  \label{fig:f02-random-after-b}
+\end{figure}
+
+SHA-256 ne doit pas être utilisé seul pour stocker des mots de passe. AES-GCM exige un vecteur unique pour chaque chiffrement avec la même clé.

@@ -13,18 +13,37 @@
 Le défi enregistrait le nom d'utilisateur et le mot de passe dans le fichier \texttt{SharedPreferences} \texttt{user}. Le mode privé limite l'accès des autres applications, mais ne chiffre pas le contenu. Une personne ayant un accès privilégié à l'appareil peut récupérer le mot de passe.
 
 \subsection{Reproduction et preuve avant correction}
-L'analyse de la méthode d'inscription montre que le mot de passe était ajouté directement aux préférences :
+L'analyse du code montre que le mot de passe était ajouté directement aux préférences :
 
 \begin{lstlisting}[language=Java,caption={Stockage vulnérable du mot de passe}]
 editor.putString("password", password.getText().toString());
 \end{lstlisting}
 
-La figure~\ref{fig:f01-before} montre l'instruction de stockage avant correction.
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{figures/01-M01-F01.png}
-  \caption{Avant correction : le mot de passe est stocké dans les préférences.}
-  \label{fig:f01-before}
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/01-M01-F01.png}
+  \caption{Code avant correction : le mot de passe est stocké dans les préférences.}
+  \label{fig:f01-before-code}
+\end{figure}
+
+Les figures~\ref{fig:f01-menu} et~\ref{fig:f01-form} montrent l'accès au défi et la saisie des données de test avant correction.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/04-M01-F01.png}
+  \caption{Menu des défis avant correction.}
+  \label{fig:f01-menu}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/05-M01-F01.png}
+  \caption{Écran du défi avant correction.}
+  \label{fig:f01-challenge}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/06-M01-F01.png}
+  \caption{Formulaire de test avant correction.}
+  \label{fig:f01-form}
 \end{figure}
 
 \subsection{Correction et retest}
@@ -38,10 +57,44 @@ password.setText("");
 passwordAgain.setText("");
 \end{lstlisting}
 
-Après une inscription, l'examen du fichier \texttt{user.xml} confirme que le mot de passe n'est plus enregistré. La figure~\ref{fig:f01-after} montre que seul le nom d'utilisateur reste présent. Si un mot de passe doit être conservé, une solution de stockage sécurisé doit être définie.
-\begin{figure}[htbp]
+La figure~\ref{fig:f01-code-after} montre le code corrigé. La compilation et l'installation ont réussi (figure~\ref{fig:f01-build}).
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{figures/10-M01-F01.png}
-  \caption{Après correction : le fichier de préférences ne contient plus le mot de passe.}
-  \label{fig:f01-after}
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/03-M01-F01.png}
+  \caption{Code corrigé : seul le nom d'utilisateur est conservé.}
+  \label{fig:f01-code-after}
 \end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/02-M01-F01.png}
+  \caption{Compilation et installation de la version corrigée.}
+  \label{fig:f01-build}
+\end{figure}
+
+La figure~\ref{fig:f01-register} montre le résultat de l'inscription. Après celle-ci, les champs de mot de passe sont vides (figure~\ref{fig:f01-form-after}). Enfin, le fichier \texttt{user.xml} ne contient que le nom d'utilisateur (figure~\ref{fig:f01-preferences}).
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/07-M01-F01.png}
+  \caption{Inscription réussie après correction.}
+  \label{fig:f01-register}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/08-M01-F01.png}
+  \caption{Champs vidés après l'inscription.}
+  \label{fig:f01-form-after}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/09-M01-F01.png}
+  \caption{Formulaire après le retest.}
+  \label{fig:f01-form-retest}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth,height=10cm,keepaspectratio]{figures/10-M01-F01.png}
+  \caption{Vérification après correction : aucun mot de passe dans \texttt{user.xml}.}
+  \label{fig:f01-preferences}
+\end{figure}
+
+Le nom d'utilisateur reste présent dans les préférences. Si un mot de passe doit être conservé, une solution de stockage sécurisé doit être définie.
