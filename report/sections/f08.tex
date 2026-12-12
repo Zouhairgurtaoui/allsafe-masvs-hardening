@@ -1,17 +1,19 @@
 \section{Certificate pinning contournable (F08)}
 
-\subsection{Constat et risque}
-Le défi récupérait les empreintes de certificats après une première connexion, puis les ajoutait au vérificateur. Le certificat reçu pouvait ainsi être appris et accepté, ce qui affaiblissait la protection du trafic HTTPS.
-
-\begin{description}[style=nextline,leftmargin=3.8cm]
+\subsection{Identification et classification}
+\begin{description}[style=nextline,leftmargin=4.2cm]
+  \item[Composant source] \path{CertificatePinning.java}, écran Certificate Pinning
   \item[Référence MASVS] MASVS-NETWORK-2
   \item[CWE] CWE-295
   \item[Cause] Empreintes apprises à l'exécution
   \item[Statut] Correction appliquée et retestée
 \end{description}
 
-\subsection{Preuve et correction}
-Avant correction, le défi affichait une connexion réussie. La correction fixe dans le code les empreintes du certificat du serveur et d'un certificat intermédiaire de secours. Le vérificateur n'apprend plus les empreintes depuis la réponse réseau.
+\subsection{Description du constat et risque}
+Le code envoyait une requête avec une empreinte invalide, lisait la chaîne de certificats reçue dans le message d'erreur, puis ajoutait ces empreintes au vérificateur. Il épinglait ainsi la chaîne présentée par le réseau. Si un proxy d'interception est approuvé par l'appareil, sa chaîne peut être acceptée. Le trafic HTTPS peut alors être intercepté ou modifié.
+
+\subsection{Reproduction et preuve avant correction}
+Avant correction, la requête vers \texttt{https://httpbin.io/json} aboutissait. L'analyse du code confirme que les empreintes reçues étaient ajoutées au vérificateur (figure~\ref{fig:f08-before}).
 
 \begin{figure}[htbp]
   \centering
@@ -29,8 +31,8 @@ Avant correction, le défi affichait une connexion réussie. La correction fixe 
   \label{fig:f08-before}
 \end{figure}
 
-\subsection{Retest et limite}
-Après correction, le test avec une chaîne non épinglée échoue avec \og Certificate pinning failure \fg{}. Ce résultat confirme que l'application refuse un certificat dont l'empreinte n'est pas prévue. Les certificats doivent être suivis et les empreintes mises à jour avant leur renouvellement.
+\subsection{Correction et retest}
+La correction fixe dans le code les empreintes du certificat du serveur et d'un certificat intermédiaire de secours. Le vérificateur n'apprend plus les empreintes depuis la réponse réseau. Après correction, une chaîne non épinglée échoue avec \og Certificate pinning failure \fg{} (figure~\ref{fig:f08-after}). Les certificats doivent être suivis et leurs empreintes mises à jour avant leur renouvellement.
 
 \begin{figure}[H]
   \centering

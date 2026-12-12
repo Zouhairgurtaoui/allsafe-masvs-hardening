@@ -1,17 +1,20 @@
 \section{Injection SQL dans l'authentification (F05)}
 
-\subsection{Constat et risque}
-Dans le défi \og SQL Injection \fg{}, le nom d'utilisateur était ajouté directement à une requête SQLite. Une entrée préparée pouvait modifier la requête, contourner la connexion et afficher des noms d'utilisateur et des empreintes de mots de passe.
-
-\begin{description}[style=nextline,leftmargin=3.8cm]
+\subsection{Identification et classification}
+\begin{description}[style=nextline,leftmargin=4.2cm]
+  \item[Composant source] \path{SQLInjection.kt}
   \item[Référence MASVS] MASVS-CODE-4
   \item[CWE] CWE-89
+  \item[OWASP Mobile Top 10] M4 -- validation des entrées (2024)
   \item[Sévérité] Moyenne
   \item[Statut] Correction appliquée et retestée
 \end{description}
 
-\subsection{Reproduction avant correction}
-Sur l'émulateur, la saisie \texttt{' OR '1'='1' --} dans le champ utilisateur permettait d'ouvrir la session sans mot de passe valide. La réponse affichait aussi les données des comptes.
+\subsection{Description du constat et risque}
+Le nom d'utilisateur était ajouté directement à une requête SQLite. Une entrée préparée pouvait modifier la requête, contourner la connexion et afficher des données de comptes.
+
+\subsection{Reproduction et preuve avant correction}
+Sur l'émulateur, la saisie \texttt{' OR '1'='1' --} dans le champ utilisateur permettait d'ouvrir la session sans mot de passe valide. La réponse affichait aussi les données des comptes (figure~\ref{fig:f05-before}).
 
 \begin{figure}[htbp]
   \centering
@@ -30,7 +33,7 @@ Sur l'émulateur, la saisie \texttt{' OR '1'='1' --} dans le champ utilisateur p
 \end{figure}
 
 \subsection{Correction et retest}
-La requête utilise maintenant des paramètres, ne lit que l'identifiant du compte et affiche un message général. Les valeurs saisies sont ainsi traitées comme des données.
+La requête utilise des paramètres, ne lit que l'identifiant du compte et affiche un message général :
 
 \begin{lstlisting}[caption={Requête paramétrée}]
 db.rawQuery(
@@ -39,7 +42,7 @@ db.rawQuery(
 )
 \end{lstlisting}
 
-Après correction, le compte valide permet toujours la connexion. La même entrée de test renvoie \og Identifiants incorrects \fg{}.
+Après correction, un compte valide permet toujours la connexion. La même entrée de test est refusée (figure~\ref{fig:f05-after}). Le hachage MD5 des mots de passe reste un risque séparé, traité avec le constat F02.
 
 \begin{figure}[htbp]
   \centering
@@ -47,5 +50,3 @@ Après correction, le compte valide permet toujours la connexion. La même entr�
   \caption{Après correction, la tentative d'injection est refusée.}
   \label{fig:f05-after}
 \end{figure}
-
-Le hachage MD5 des mots de passe reste un risque séparé, traité dans le constat sur la cryptographie.
