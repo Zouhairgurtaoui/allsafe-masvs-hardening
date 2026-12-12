@@ -13,7 +13,23 @@
 Le défi utilisait une clé AES codée dans le code, le mode ECB, MD5 et \texttt{Random}. La clé pouvait être extraite de l'application. ECB ne protège pas correctement les motifs des données, MD5 est faible et \texttt{Random} n'est pas conçu pour les usages de sécurité.
 
 \subsection{Reproduction et preuve avant correction}
-L'analyse du code avant correction a relevé les quatre mécanismes : une clé AES intégrée, \texttt{AES/ECB/PKCS5PADDING}, \texttt{MD5} et \texttt{java.util.Random}. La clé n'est pas reproduite dans ce rapport.
+L'analyse du code avant correction a relevé une clé AES intégrée, \texttt{AES/ECB/PKCS5PADDING}, \texttt{MD5} et \texttt{java.util.Random}. La clé n'est pas reproduite dans ce rapport. Les figures~\ref{fig:f02-before} montrent les usages de MD5 et de \texttt{Random}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/03-M01-F02.png}
+    {\footnotesize Hachage avec MD5}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/04-M01-F02.png}
+    {\footnotesize Génération avec Random}
+  \end{minipage}
+  \caption{Extraits du code avant correction.}
+  \label{fig:f02-before}
+\end{figure}
 
 \subsection{Correction et retest}
 La clé est générée et conservée dans Android Keystore. Le chiffrement utilise AES-GCM avec un vecteur d'initialisation. MD5 et \texttt{Random} sont remplacés par SHA-256 et \texttt{SecureRandom}.
@@ -25,4 +41,18 @@ MessageDigest.getInstance("SHA-256");
 SecureRandom secureRandom = new SecureRandom();
 \end{lstlisting}
 
-La compilation corrigée a réussi. Les essais documentés montrent le chiffrement et le déchiffrement des données. SHA-256 ne doit pas être utilisé seul pour stocker des mots de passe. AES-GCM exige un vecteur unique pour chaque chiffrement avec la même clé.
+Les figures~\ref{fig:f02-after-keystore} et~\ref{fig:f02-after-gcm} montrent la gestion de la clé et le chiffrement corrigés. La compilation a réussi et les essais documentés confirment le chiffrement et le déchiffrement. SHA-256 ne doit pas être utilisé seul pour stocker des mots de passe. AES-GCM exige un vecteur unique pour chaque chiffrement avec la même clé.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=5cm,keepaspectratio]{figures/05-M01-F02.png}
+  \caption{Après correction : génération et conservation de la clé dans Android Keystore.}
+  \label{fig:f02-after-keystore}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=5cm,keepaspectratio]{figures/06-M01-F02.png}
+  \caption{Après correction : chiffrement AES-GCM avec un vecteur d'initialisation.}
+  \label{fig:f02-after-gcm}
+\end{figure}
