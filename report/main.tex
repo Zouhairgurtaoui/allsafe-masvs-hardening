@@ -126,7 +126,10 @@
   \vspace{1.6cm}
   \begin{tabularx}{\textwidth}{@{}X@{\hspace{1.2cm}}X@{}}
     \textbf{\textcolor{blue}{Réalisé par :}}\par
-    Zouhair GUERTAOUI
+    Zouhair GUERTAOUI\\
+    Lamia Bouassous\\
+    Salma Moumni\\
+    Salma Maaninou
     &
     \textbf{\textcolor{blue}{Encadré par :}}\par
     Pr. Hasnae El Amrani
@@ -225,15 +228,12 @@ Les actifs sont les secrets saisis, les identifiants intégrés, les données lo
 
 \subsection{Profils d'attaquants et hypothèses}
 Les scénarios couvrent l'accès à l'appareil ou à ADB, ainsi que l'usage d'un composant exposé par une application malveillante. Les tests restent sur l'émulateur et n'utilisent pas de données personnelles.
-
-\chapter{Constats et contributions de sécurité}
-
-\section{Synthèse des constats du projet}
-Le tableau présente les constats étudiés et leur catégorie principale dans OWASP MASVS.
+\section{Synthèse des constats étudiés}
+Le tableau situe les huit constats et leur catégorie principale dans OWASP MASVS. Les analyses détaillées suivent au chapitre suivant.
 
 \begin{table}[H]
   \centering
-  \caption{Suivi des constats de sécurité}
+  \caption{Constats de sécurité étudiés}
   \begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{1.0cm} X p{3.2cm}}
     \toprule
     ID & Constat & Catégorie MASVS\\
@@ -250,6 +250,13 @@ Le tableau présente les constats étudiés et leur catégorie principale dans O
   \end{tabularx}
 \end{table}
 
+\chapter{Constats et contributions de sécurité}
+Ce chapitre présente les constats, les preuves recueillies et les corrections étudiées.
+
+\input{sections/f01}
+\input{sections/f02}
+\input{sections/chapitre2}
+
 
 \input{sections/f05}
 \input{sections/m04}
@@ -258,20 +265,20 @@ Le tableau présente les constats étudiés et leur catégorie principale dans O
 \chapter{Bilan, discussion et conclusion}
 
 \section{Bilan des objectifs}
-\placeholder{Reprendre chaque objectif et indiquer les éléments de preuve qui permettent de conclure. Distinguer les constats reproduits, corrigés et re-testés.}
+Les tests ont permis de reproduire les faiblesses décrites et de vérifier plusieurs corrections. F01, F02, F03, F04, F05, F06 et F08 disposent d'éléments de correction et de vérification. Pour F07, le rapport recommande de retirer les identifiants intégrés à l'application et de déplacer leur gestion côté serveur ; cette correction reste à valider par un nouveau test.
 
 \section{Analyse des résultats}
-\placeholder{Discuter la couverture MASVS, les résultats obtenus, les difficultés rencontrées et les limites de la démarche.}
+Les constats couvrent le stockage, la cryptographie, la WebView, les composants Android, les requêtes SQL, les journaux et les échanges réseau. Les tests ont été réalisés sur un émulateur Android 11 avec des données fictives. Ils confirment les résultats décrits dans cet environnement, sans démontrer la sécurité de toutes les versions ni de tous les appareils.
 
 \section{Conclusion générale}
-\placeholder{Synthétiser le travail réalisé et répondre à la problématique.}
+L'analyse de l'application Allsafe a permis d'identifier des faiblesses dans le stockage, le code et les communications. Les corrections documentées appliquent des mesures adaptées, comme le paramétrage des requêtes, la suppression des données sensibles des journaux, l'usage de mécanismes cryptographiques robustes et la vérification des certificats. Des essais après correction ont confirmé plusieurs résultats.
 
 \section{Perspectives}
 \begin{itemize}
-  \item \placeholder{amélioration ou contrôle complémentaire}
-  \item \placeholder{extension des tests ou de la couverture MASVS}
+  \item Valider la suppression des identifiants F07 et revoir le stockage des mots de passe.
+  \item Étendre les tests à d'autres versions d'Android et vérifier les composants depuis une application tierce.
+  \item Suivre les certificats épinglés et mettre à jour les empreintes avant leur renouvellement.
 \end{itemize}
-
 \begin{thebibliography}{9}
   \bibitem{masvs}
   OWASP, \emph{Mobile Application Security Verification Standard (MASVS)}.

@@ -1,0 +1,23 @@
+\section{Cryptographie faible (F02)}
+
+\subsection{Constat et risque}
+Le défi utilisait une clé AES codée dans le code, le mode ECB, MD5 et \texttt{Random}. Ces choix peuvent exposer la clé, révéler des motifs dans les données chiffrées et produire des valeurs non adaptées à la sécurité.
+
+\begin{description}[style=nextline,leftmargin=3.8cm]
+  \item[Références MASVS] MASVS-CRYPTO-1 et MASVS-CRYPTO-2
+  \item[MASWE] MASWE-0003, MASWE-0007, MASWE-0008 et MASWE-0012
+  \item[MASTG] MASTG-TEST-0212, 0221, 0232 et 0204
+  \item[Statut] Correction appliquée et retestée
+\end{description}
+
+\subsection{Correction et vérification}
+La clé est désormais générée et conservée dans Android Keystore. Le chiffrement utilise AES-GCM avec un vecteur d'initialisation. MD5 et \texttt{Random} sont remplacés respectivement par SHA-256 et \texttt{SecureRandom}.
+
+\begin{lstlisting}[language=Java,caption={Mécanismes après correction}]
+KeyStore.getInstance("AndroidKeyStore");
+Cipher.getInstance("AES/GCM/NoPadding");
+MessageDigest.getInstance("SHA-256");
+SecureRandom secureRandom = new SecureRandom();
+\end{lstlisting}
+
+La compilation corrigée et les captures de chiffrement et de déchiffrement sont documentées. SHA-256 convient au hachage général, mais ne suffit pas seul pour stocker des mots de passe. AES-GCM exige également un vecteur unique pour chaque chiffrement avec la même clé.

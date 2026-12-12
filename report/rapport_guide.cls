@@ -24,6 +24,7 @@
 \RequirePackage{caption}
 \RequirePackage{graphicx}
 \RequirePackage{float}
+\RequirePackage{subcaption}
 \RequirePackage{array}
 \RequirePackage{longtable}
 \RequirePackage{tocloft}

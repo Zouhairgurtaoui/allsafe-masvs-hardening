@@ -1,13 +1,13 @@
 % ============================================================
 % F03 / F04 -- Allsafe MASVS Hardening
-% Chapitre à inclure après le chapitre 1 : \input{chapitre2}
+% Partie F03/F04 intégrée au chapitre des constats.
 % Compilation depuis la racine du projet.
 % ============================================================
 \providecommand{\code}[1]{\texttt{#1}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep\relax}}
 
-\chapter{Durcissement et Sécurisation des Composants Android}
-\label{chap:durcissement}
+\section*{Durcissement des composants Android (F03 et F04)}
+\addcontentsline{toc}{section}{Durcissement des composants Android (F03 et F04)}
 
 \section*{Introduction}
 \addcontentsline{toc}{section}{Introduction}
@@ -33,7 +33,7 @@ Une WebView permet d'afficher des pages et des fragments HTML sans quitter l'app
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.50\linewidth,height=0.40\textheight,keepaspectratio]{report/figures/01-F03-hardened-webview.png}
+  \includegraphics[width=0.50\linewidth,height=0.40\textheight,keepaspectratio]{../evidence/after/F03/01-hardened-webview.png}
   \caption{Interface de la WebView après durcissement, avant toute saisie.}
   \label{fig:f03-interface}
 \end{figure}
@@ -126,7 +126,7 @@ Ces mesures complètent la défense en profondeur :
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.92\linewidth]{report/figures/06-F03-network-security-config.png}
+  \includegraphics[width=0.92\linewidth]{../evidence/after/F03/06-network-security-config.png}
   \caption{Extrait de la configuration réseau corrigée : \texttt{cleartextTrafficPermitted="false"} pour le domaine autorisé et ses sous-domaines.}
   \label{fig:f03-network}
 \end{figure}
@@ -163,13 +163,13 @@ La figure~\ref{fig:f03-html} montre que le durcissement préserve le rendu stati
   \centering
   \begin{subfigure}[t]{0.48\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.33\textheight,keepaspectratio]{report/figures/02-F03-html-static.png}
+    \includegraphics[width=\linewidth,height=0.33\textheight,keepaspectratio]{../evidence/after/F03/02-html-static.png}
     \caption{Rendu d'un contenu HTML statique.}
     \label{fig:f03-html}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.48\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.33\textheight,keepaspectratio]{report/figures/04-F03-external-url-blocked.png}
+    \includegraphics[width=\linewidth,height=0.33\textheight,keepaspectratio]{../evidence/after/F03/04-external-url-blocked.png}
     \caption{Rejet d'une URL HTTPS hors du domaine autorisé.}
     \label{fig:f03-url}
   \end{subfigure}
@@ -200,7 +200,7 @@ Plusieurs prolongements sont envisageables :
   \item harmoniser l'intitulé \emph{Vulnerable WebView}, encore visible dans la barre de titre.
 \end{itemize}
 
-\FloatBarrier
+\clearpage
 % ------------------------------------------------------------
 \section{F04 -- Sécurisation des composants Android}
 \label{sub:f04}
@@ -288,7 +288,7 @@ L'attribut \code{android:allowBackup="false"} désactive la sauvegarde des donn�
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.92\linewidth]{report/figures/07-F04-manifest-permissions.png}
+  \includegraphics[width=0.92\linewidth]{../evidence/after/F04/01a-manifest-permissions.png}
   \caption{Manifeste corrigé : permissions déclarées et désactivation de la sauvegarde.}
   \label{fig:f04-permissions}
 \end{figure}
@@ -302,7 +302,7 @@ Les composants internes sont déclarés avec \code{android:exported="false"}. De
 
 \begin{figure}[!htbp]
   \centering
-  \includegraphics[width=0.78\linewidth,height=0.38\textheight,keepaspectratio]{report/figures/08-F04-manifest-components.png}
+  \includegraphics[width=0.78\linewidth,height=0.38\textheight,keepaspectratio]{../evidence/after/F04/01b-manifest-components.png}
   \caption{Extrait du manifeste : activité interne non exportée, Deep Link restreint et activité de lancement.}
   \label{fig:f04-components}
 \end{figure}
@@ -327,7 +327,7 @@ Dans \path{DataProvider.java}, chaque requête est soumise à des contrôles suc
   \item condition obligatoire pour la mise à jour et la suppression, ce qui empêche une opération globale par omission.
 \end{itemize}
 
-Ce durcissement a été complété par le commit \code{d9cb56f}. Il repose ici sur l'analyse du code : aucun jeu de tests automatisés ne couvre directement ces branches.
+Ce durcissement repose sur l'analyse du code : aucun jeu de tests automatisés ne couvre directement ces contrôles.
 
 \subsection{Broadcasts, service et cycle de vie}
 
@@ -372,13 +372,13 @@ Pour le Deep Link, la figure~\ref{fig:f04-dl-ok} montre l'écran du challenge as
   \centering
   \begin{subfigure}[c]{0.44\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.34\textheight,keepaspectratio]{report/figures/09-F04-deeplink-authorized.png}
+    \includegraphics[width=\linewidth,height=0.34\textheight,keepaspectratio]{../evidence/after/F04/02-deeplink-authorized.png}
     \caption{Écran associé au scénario autorisé.}
     \label{fig:f04-dl-ok}
   \end{subfigure}\hfill
   \begin{subfigure}[c]{0.52\linewidth}
     \centering
-    \includegraphics[width=\linewidth]{report/figures/10-F04-deeplink-invalid-key.png}
+    \includegraphics[width=\linewidth]{../evidence/after/F04/03-deeplink-invalid-key.png}
     \caption{Rejet d'une clé incorrecte.}
     \label{fig:f04-dl-ko}
   \end{subfigure}
@@ -396,21 +396,21 @@ Les figures~\ref{fig:f04-start} et~\ref{fig:f04-stop} illustrent le cycle de vie
   \centering
   \begin{subfigure}[t]{0.31\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{report/figures/11-F04-broadcast-notification.png}
+    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{../evidence/after/F04/04-broadcast-notification.png}
     \caption{Notification après saisie d'une note.}
     \label{fig:f04-broadcast}
   \end{subfigure}
 \hfill
   \begin{subfigure}[t]{0.31\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{report/figures/12-F04-service-started.png}
+    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{../evidence/after/F04/05-service-started.png}
     \caption{Service démarré.}
     \label{fig:f04-start}
   \end{subfigure}
 \hfill
   \begin{subfigure}[t]{0.31\linewidth}
     \centering
-    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{report/figures/13-F04-service-stopped.png}
+    \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{../evidence/after/F04/06-service-stopped.png}
     \caption{Service arrêté.}
     \label{fig:f04-stop}
   \end{subfigure}
@@ -437,7 +437,7 @@ Les priorités proposées sont les suivantes :
   \item revoir le manifeste fusionné et valider le comportement de sauvegarde.
 \end{itemize}
 
-\FloatBarrier
+\clearpage
 % ------------------------------------------------------------
 \section{Synthèse des résultats F03 et F04}
 \label{sub:synthese}
@@ -506,7 +506,6 @@ Résultats observés & Rendu statique conservé ; scénarios interdits bloqués 
 \midrule
 Limites & Redirections et contenus arbitraires non couverts exhaustivement. & Provider sans tests dédiés ; interactions tierces non toutes testées.\\
 \midrule
-Commits & \code{2516816} & \code{2516816}, \code{d9cb56f}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -519,4 +518,4 @@ La comparaison met en évidence une démarche commune : supprimer ce qui n'est p
 
 Les deux travaux réduisent la surface d'attaque en agissant à des niveaux distincts. F03 retire à la WebView des capacités non nécessaires et soumet les navigations à une règle d'autorisation. F04 retire des privilèges et un chargement de code externe, limite les composants accessibles et valide les données franchissant les frontières IPC. Le principe commun est celui du moindre privilège, complété par la validation des entrées non fiables.
 
-Les corrections de sécurisation sont enregistrées dans les commits \code{2516816} et \code{d9cb56f}, sur la branche \path{integration/F03-F04} (Pull Request~\#3). Les résultats obtenus confirment les comportements testés sur émulateur ; ils ne constituent pas une preuve exhaustive de sécurité. Les limites identifiées définissent les prochaines vérifications à conduire.
+Les résultats obtenus confirment les comportements testés sur émulateur ; ils ne constituent pas une preuve exhaustive de sécurité. Les limites identifiées définissent les prochaines vérifications à conduire.

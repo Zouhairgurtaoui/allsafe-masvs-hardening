@@ -1,0 +1,24 @@
+\section{Stockage non sécurisé (F01)}
+
+\subsection{Constat et risque}
+Le défi enregistrait le nom d'utilisateur et le mot de passe dans le fichier \texttt{SharedPreferences} \texttt{user}. Le mode privé limite l'accès des autres applications, mais ne chiffre pas le contenu. En cas d'accès privilégié à l'appareil, le mot de passe peut être exposé.
+
+\begin{description}[style=nextline,leftmargin=3.8cm]
+  \item[Référence MASVS] MASVS-STORAGE-1
+  \item[MASWE] MASWE-0001
+  \item[MASTG] MASTG-TEST-0287
+  \item[Statut] Correction appliquée et retestée
+\end{description}
+
+\subsection{Correction et vérification}
+La correction conserve seulement le nom d'utilisateur, supprime une ancienne valeur de mot de passe et vide les champs après l'inscription.
+
+\begin{lstlisting}[language=Java,caption={Stockage après correction}]
+editor.putString("username", user);
+editor.remove("password");
+editor.apply();
+password.setText("");
+passwordAgain.setText("");
+\end{lstlisting}
+
+Après une inscription, l'examen du fichier \texttt{user.xml} confirme que le mot de passe n'y est plus enregistré. Le nom d'utilisateur reste présent. Si un mot de passe doit être conservé, une solution de stockage sécurisé doit être conçue séparément.
