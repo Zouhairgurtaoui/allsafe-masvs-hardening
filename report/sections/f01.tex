@@ -19,6 +19,14 @@ L'analyse de la méthode d'inscription montre que le mot de passe était ajouté
 editor.putString("password", password.getText().toString());
 \end{lstlisting}
 
+La figure~\ref{fig:f01-before} montre l'instruction de stockage avant correction.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/01-M01-F01.png}
+  \caption{Avant correction : le mot de passe est stocké dans les préférences.}
+  \label{fig:f01-before}
+\end{figure}
+
 \subsection{Correction et retest}
 La correction conserve le nom d'utilisateur, supprime une ancienne valeur de mot de passe et vide les champs après l'inscription.
 
@@ -30,4 +38,10 @@ password.setText("");
 passwordAgain.setText("");
 \end{lstlisting}
 
-Après une inscription, l'examen du fichier \texttt{user.xml} confirme que le mot de passe n'est plus enregistré. Le nom d'utilisateur reste présent. Si un mot de passe doit être conservé, une solution de stockage sécurisé doit être définie.
+Après une inscription, l'examen du fichier \texttt{user.xml} confirme que le mot de passe n'est plus enregistré. La figure~\ref{fig:f01-after} montre que seul le nom d'utilisateur reste présent. Si un mot de passe doit être conservé, une solution de stockage sécurisé doit être définie.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/10-M01-F01.png}
+  \caption{Après correction : le fichier de préférences ne contient plus le mot de passe.}
+  \label{fig:f01-after}
+\end{figure}
