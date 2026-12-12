@@ -1,0 +1,28 @@
+\section{Cryptographie faible (F02)}
+
+\subsection{Identification et classification}
+\begin{description}[style=nextline,leftmargin=4.2cm]
+  \item[Composant source] \path{WeakCryptography.java}
+  \item[Références MASVS] MASVS-CRYPTO-1 et MASVS-CRYPTO-2
+  \item[MASWE] MASWE-0003, MASWE-0007, MASWE-0008 et MASWE-0012
+  \item[MASTG] MASTG-TEST-0212, 0221, 0232 et 0204
+  \item[Statut] Correction appliquée et retestée
+\end{description}
+
+\subsection{Description du constat et risque}
+Le défi utilisait une clé AES codée dans le code, le mode ECB, MD5 et \texttt{Random}. La clé pouvait être extraite de l'application. ECB ne protège pas correctement les motifs des données, MD5 est faible et \texttt{Random} n'est pas conçu pour les usages de sécurité.
+
+\subsection{Reproduction et preuve avant correction}
+L'analyse du code avant correction a relevé les quatre mécanismes : une clé AES intégrée, \texttt{AES/ECB/PKCS5PADDING}, \texttt{MD5} et \texttt{java.util.Random}. La clé n'est pas reproduite dans ce rapport.
+
+\subsection{Correction et retest}
+La clé est générée et conservée dans Android Keystore. Le chiffrement utilise AES-GCM avec un vecteur d'initialisation. MD5 et \texttt{Random} sont remplacés par SHA-256 et \texttt{SecureRandom}.
+
+\begin{lstlisting}[language=Java,caption={Mécanismes après correction}]
+KeyStore.getInstance("AndroidKeyStore");
+Cipher.getInstance("AES/GCM/NoPadding");
+MessageDigest.getInstance("SHA-256");
+SecureRandom secureRandom = new SecureRandom();
+\end{lstlisting}
+
+La compilation corrigée a réussi. Les essais documentés montrent le chiffrement et le déchiffrement des données. SHA-256 ne doit pas être utilisé seul pour stocker des mots de passe. AES-GCM exige un vecteur unique pour chaque chiffrement avec la même clé.
