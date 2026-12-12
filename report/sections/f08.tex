@@ -1,0 +1,40 @@
+\section{Certificate pinning contournable (F08)}
+
+\subsection{Constat et risque}
+Le défi récupérait les empreintes de certificats après une première connexion, puis les ajoutait au vérificateur. Le certificat reçu pouvait ainsi être appris et accepté, ce qui affaiblissait la protection du trafic HTTPS.
+
+\begin{description}[style=nextline,leftmargin=3.8cm]
+  \item[Référence MASVS] MASVS-NETWORK-2
+  \item[CWE] CWE-295
+  \item[Cause] Empreintes apprises à l'exécution
+  \item[Statut] Correction appliquée et retestée
+\end{description}
+
+\subsection{Preuve et correction}
+Avant correction, le défi affichait une connexion réussie. La correction fixe dans le code les empreintes du certificat du serveur et d'un certificat intermédiaire de secours. Le vérificateur n'apprend plus les empreintes depuis la réponse réseau.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4.2cm,keepaspectratio]{figures/F08/fig1_extract_chain.png}
+    {\footnotesize Lecture dynamique de la chaîne}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4.2cm,keepaspectratio]{figures/F08/fig4_avant_success.png}
+    {\footnotesize Connexion réussie avant correction}
+  \end{minipage}
+  \caption{Comportement avant correction.}
+  \label{fig:f08-before}
+\end{figure}
+
+\subsection{Retest et limite}
+Après correction, le test avec une chaîne non épinglée échoue avec \og Certificate pinning failure \fg{}. Ce résultat confirme que l'application refuse un certificat dont l'empreinte n'est pas prévue. Les certificats doivent être suivis et les empreintes mises à jour avant leur renouvellement.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.30\textwidth,height=2.2cm,keepaspectratio]{figures/F08/fig7_apres_failure.png}
+  \caption{Après correction, la chaîne non épinglée est refusée.}
+  \label{fig:f08-after}
+\end{figure}

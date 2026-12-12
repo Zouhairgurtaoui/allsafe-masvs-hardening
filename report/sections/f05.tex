@@ -1,0 +1,51 @@
+\section{Injection SQL dans l'authentification (F05)}
+
+\subsection{Constat et risque}
+Dans le défi \og SQL Injection \fg{}, le nom d'utilisateur était ajouté directement à une requête SQLite. Une entrée préparée pouvait modifier la requête, contourner la connexion et afficher des noms d'utilisateur et des empreintes de mots de passe.
+
+\begin{description}[style=nextline,leftmargin=3.8cm]
+  \item[Référence MASVS] MASVS-CODE-4
+  \item[CWE] CWE-89
+  \item[Sévérité] Moyenne
+  \item[Statut] Correction appliquée et retestée
+\end{description}
+
+\subsection{Reproduction avant correction}
+Sur l'émulateur, la saisie \texttt{' OR '1'='1' --} dans le champ utilisateur permettait d'ouvrir la session sans mot de passe valide. La réponse affichait aussi les données des comptes.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4.2cm,keepaspectratio]{figures/F05/fig07a-saisie-payload.png}
+    {\footnotesize Saisie de l'entrée de test}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4.2cm,keepaspectratio]{figures/F05/fig07b-resultat-injection.png}
+    {\footnotesize Accès obtenu avant correction}
+  \end{minipage}
+  \caption{Résultat du test d'injection SQL avant correction.}
+  \label{fig:f05-before}
+\end{figure}
+
+\subsection{Correction et retest}
+La requête utilise maintenant des paramètres, ne lit que l'identifiant du compte et affiche un message général. Les valeurs saisies sont ainsi traitées comme des données.
+
+\begin{lstlisting}[caption={Requête paramétrée}]
+db.rawQuery(
+    "SELECT id FROM user WHERE username = ? AND password = ?",
+    arrayOf(enteredUsername, enteredPassword)
+)
+\end{lstlisting}
+
+Après correction, le compte valide permet toujours la connexion. La même entrée de test renvoie \og Identifiants incorrects \fg{}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth,height=4.8cm,keepaspectratio]{figures/F05/fig10b-retest-injection.png}
+  \caption{Après correction, la tentative d'injection est refusée.}
+  \label{fig:f05-after}
+\end{figure}
+
+Le hachage MD5 des mots de passe reste un risque séparé, traité dans le constat sur la cryptographie.

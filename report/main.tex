@@ -185,7 +185,7 @@ Allsafe regroupe des exemples de faiblesses de sécurité Android. Ce projet per
 \end{itemize}
 
 \section{Périmètre et limites}
-Le périmètre comprend les constats F01 à F07 retenus pour le projet. Les essais décrits ici utilisent un émulateur Android 11 (API 30, x86) et des valeurs fictives. Les résultats concernent cet environnement et ne couvrent pas tous les appareils ni les services externes.
+Le périmètre comprend les constats F01 à F08 retenus pour le projet. Les essais décrits ici utilisent un émulateur Android 11 (API 30, x86) et des valeurs fictives. Les résultats concernent cet environnement et ne couvrent pas tous les appareils ni les services externes.
 
 \section{Démarche de travail}
 Pour chaque constat, l'équipe examine le code ou le comportement de l'application, reproduit le problème et conserve une preuve. Elle associe ensuite le constat à MASVS, propose une correction et répète le même test pour vérifier le résultat.
@@ -196,7 +196,7 @@ Le chapitre 1 présente le projet. Le chapitre 2 décrit Allsafe, le référenti
 \chapter{Application cible, référentiel et environnement}
 
 \section{Présentation de l'application Allsafe}
-Allsafe est une application Android pédagogique composée de défis sur les journaux, les identifiants, le stockage, la cryptographie, les pages Web et les composants Android. Ce rapport traite les constats F01 à F07.
+Allsafe est une application Android pédagogique composée de défis sur les journaux, les identifiants, le stockage, la cryptographie, les pages Web, les composants Android et les communications réseau. Ce rapport traite les constats F01 à F08.
 
 \section{Environnement et outils}
 JADX sert à analyser le code. Logcat permet de consulter les journaux Android~\cite{androidlogging}.
@@ -245,12 +245,15 @@ Le tableau présente les constats étudiés et leur catégorie principale dans O
     F05 & Injection SQL & CODE\\
     F06 & Fuite de données sensibles dans Logcat & STORAGE\\
     F07 & Identifiants codés en dur & STORAGE / CRYPTO\\
+    F08 & Certificate pinning contournable & NETWORK\\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 
+\input{sections/f05}
 \input{sections/m04}
+\input{sections/f08}
 
 \chapter{Bilan, discussion et conclusion}
 
